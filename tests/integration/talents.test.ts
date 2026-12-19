@@ -79,11 +79,15 @@ describe('Lecture anonyme : talent publié lu, brouillon introuvable', () => {
 		})
 		expect(draft.statut).toBe(200)
 
-		for (const path of [`/api/talents/${published.id}`, `/api/talents/${published.id}?draft=true`])
-			expect((await read(path)).corps.title).toBe('Maquillage de mariée')
+		expect((await read(`/api/talents/${published.id}`)).corps.title).toBe('Maquillage de mariée')
 		expect((await read('/api/talents')).corps.docs.map(({ title }) => title)).toEqual(['Maquillage de mariée'])
 		// A list of drafts reads the latest version of each talent: here a draft, so it is left out.
 		expect((await read('/api/talents?draft=true')).corps.docs).toEqual([])
+		// Since Payload 3.97.0 a read by identifier does the same: with `?draft=true` it reads the latest version, a
+		// draft the public cannot see, and no longer falls back on the published one. Nothing of the draft comes out.
+		const asked = await read(`/api/talents/${published.id}?draft=true`)
+		expect(asked.statut).toBe(404)
+		expect(JSON.stringify(asked.corps)).not.toContain('Titre en cours')
 		// The newsroom reads its draft.
 		const fetched = await read(`/api/talents/${published.id}?draft=true`, editor.session.enTetes)
 		expect(fetched.corps.title).toBe('Titre en cours d’écriture')

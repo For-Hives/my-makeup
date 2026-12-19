@@ -163,8 +163,9 @@ describe('Une maquilleuse n’atteint pas les verrous (ticket 094)', () => {
  * Saving through REST checks the lock of the document first (`overrideLock` is false there, unlike the
  * Local API). Payload 3.90.2 read the lock outside the transaction of the save: a second connection
  * while the first one is held. With as many saves at once as the pool has connections (5), every save
- * held one and waited for another, for ever, and the whole application stopped answering. Payload is
- * patched (patches/payload@3.90.2.patch): the lock is read in the transaction of the save.
+ * held one and waited for another, for ever, and the whole application stopped answering. A local patch
+ * fixed it until Payload 3.97.0, which reads the lock in the transaction of the save itself
+ * (`findDocumentLocks` of the postgres adapter, tests/unit/patch-payload.test.ts).
  */
 describe('Des enregistrements simultanés par REST ne bloquent pas l’application (CI du 15/10/2026)', () => {
 	/** More saves at once than the 5 connections of the pool. */

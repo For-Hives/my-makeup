@@ -85,9 +85,15 @@ describe('U72 : le hash hérité est accepté, puis remplacé', () => {
 
 describe('U73 : le travail d’une adresse inconnue est celui de Payload pour un compte connu', () => {
 	test('les paramètres de PBKDF2 sont ceux que Payload utilise (garde contre une mise à jour)', () => {
+		// Since Payload 3.97.0 the number of rounds is a setting (`auth.passwordHashIterations`): its default is read
+		// in Payload's defaults, and the configuration of the application must not set another one.
+		const defaults = readFileSync('node_modules/payload/dist/config/defaults.js', 'utf8')
+		expect(defaults).toContain(
+			`passwordHashIterations: config.auth?.passwordHashIterations ?? ${PAYLOAD_PBKDF2.iterations}`
+		)
+		expect(readFileSync('src/payload.config.ts', 'utf8')).not.toContain('passwordHashIterations')
 		const source = readFileSync('node_modules/payload/dist/auth/strategies/local/generatePasswordSaltHash.js', 'utf8')
-		expect(source).toContain(`currentPasswordHashIterations = ${PAYLOAD_PBKDF2.iterations}`)
-		expect(source).toContain(`currentPasswordHashKeyLength = ${PAYLOAD_PBKDF2.longueur}`)
+		expect(source).toContain(`const passwordHashKeyLength = ${PAYLOAD_PBKDF2.longueur};`)
 		expect(source).toContain("'sha256'")
 	})
 

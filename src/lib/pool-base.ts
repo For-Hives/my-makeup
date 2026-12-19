@@ -21,7 +21,7 @@ export const CONNECTIONS_MAX_RANGE = { min: 1, max: 50 } as const
 
 /**
  * Longest wait for a free connection, in milliseconds. `pg` waits for ever by default: if every
- * connection is taken and kept (the Payload 3.90.2 bug fixed by patches/payload@3.90.2.patch took
+ * connection is taken and kept (a bug of Payload 3.90.2, fixed by Payload itself in 3.97.0, took
  * a second connection while holding the first), the application would stop answering for good.
  * With a limit, the request that cannot get a connection fails with an error and the pool serves
  * the next ones as soon as a connection is back. Long enough for a busy moment, short enough for
