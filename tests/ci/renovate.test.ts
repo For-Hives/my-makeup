@@ -180,7 +180,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 		expect(rules(config).length).toBeGreaterThan(10)
 	})
 
-	describe('the settings: 7 days of wait, pinned versions, a quiet schedule', () => {
+	describe('the settings: 3 days of wait, pinned versions, a quiet schedule', () => {
 		test('they are the frozen ones', () => {
 			expect(settingsProblems(config)).toEqual([])
 		})
@@ -189,16 +189,16 @@ describe('renovate.json: the rules Renovate will follow', () => {
 			[
 				'a shorter wait',
 				(copy: RenovateConfig) => {
-					copy.minimumReleaseAge = '3 days'
+					copy.minimumReleaseAge = '1 day'
 				},
-				'« minimumReleaseAge » doit valoir "7 days", pas "3 days"',
+				'« minimumReleaseAge » doit valoir "3 days", pas "1 day"',
 			],
 			[
 				'no wait at all',
 				(copy: RenovateConfig) => {
 					delete copy.minimumReleaseAge
 				},
-				'« minimumReleaseAge » doit valoir "7 days", pas rien',
+				'« minimumReleaseAge » doit valoir "3 days", pas rien',
 			],
 			[
 				'a version proposed before its wait is over',
@@ -293,8 +293,10 @@ describe('renovate.json: the rules Renovate will follow', () => {
 		const alerts = (copy: RenovateConfig) => copy.vulnerabilityAlerts as Record<string, unknown>
 		const lockFile = (copy: RenovateConfig) => copy.lockFileMaintenance as Record<string, unknown>
 
-		test('a security fix skips the 7 days, at any time, and is never merged alone', () => {
-			expect(alerts(config)).toMatchObject({ enabled: true, minimumReleaseAge: null, automerge: false })
+		test('a security fix skips the 3 days, at any time, and the package rules alone say whether it merges', () => {
+			expect(alerts(config)).toMatchObject({ enabled: true, minimumReleaseAge: null, schedule: ['at any time'] })
+			expect('automerge' in alerts(config)).toBe(false)
+			expect(config.minimumReleaseAge).toBe('3 days')
 			expect(config.osvVulnerabilityAlerts).toBe(true)
 			expect(outcomeFor(config, undefined, 'lockFileMaintenance').automerge).toBe(false)
 		})
@@ -308,7 +310,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				'vulnerabilityAlerts : « enabled » doit valoir true',
 			],
 			[
-				'a security fix that waits 7 days',
+				'a security fix that waits 3 days',
 				(copy: RenovateConfig) => {
 					delete alerts(copy).minimumReleaseAge
 				},
@@ -322,11 +324,18 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				'vulnerabilityAlerts : « schedule » doit valoir ["at any time"]',
 			],
 			[
-				'a security fix merged alone, hours after its release',
+				'a security block that merges everything alone, a major included',
 				(copy: RenovateConfig) => {
 					alerts(copy).automerge = true
 				},
-				'vulnerabilityAlerts : « automerge » doit valoir false, pas true',
+				'vulnerabilityAlerts : « automerge » : la fusion automatique ne se règle pas pour tout le dépôt',
+			],
+			[
+				'a security block that holds back the fix the first rule merges',
+				(copy: RenovateConfig) => {
+					alerts(copy).automerge = false
+				},
+				'vulnerabilityAlerts : « automerge » : la fusion automatique ne se règle pas pour tout le dépôt',
 			],
 			[
 				'the alerts of the second database switched off',
@@ -340,7 +349,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				(copy: RenovateConfig) => {
 					delete copy.vulnerabilityAlerts
 				},
-				'vulnerabilityAlerts : « automerge » doit valoir false, pas rien',
+				'vulnerabilityAlerts : « minimumReleaseAge » doit valoir null, pas rien',
 			],
 			[
 				'the monthly refresh of the lockfile merged alone',
@@ -496,6 +505,14 @@ describe('renovate.json: the rules Renovate will follow', () => {
 					automerge: false,
 					dependencyDashboardApproval: true,
 				})
+		})
+
+		test('the rule of the majors is the last of the file, so no other rule takes its answer back, and it labels `major`', () => {
+			const last = rules(config).at(-1)
+			expect(last).toBe(majors(config))
+			expect(last).toMatchObject({ matchUpdateTypes: ['major'], automerge: false, addLabels: ['major'] })
+			// Nothing but `matchUpdateTypes`: a major of any package, a security fix included, gets this answer.
+			expect(Object.keys(last ?? {}).filter(key => key.startsWith('match'))).toEqual(['matchUpdateTypes'])
 		})
 
 		test('a 0.x version never is: sharp', () => {

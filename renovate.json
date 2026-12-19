@@ -4,7 +4,7 @@
 	"extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
 	"timezone": "Europe/Paris",
 	"schedule": ["before 7am on monday"],
-	"minimumReleaseAge": "7 days",
+	"minimumReleaseAge": "3 days",
 	"internalChecksFilter": "strict",
 	"prConcurrentLimit": 6,
 	"prHourlyLimit": 2,
@@ -12,15 +12,14 @@
 	"dependencyDashboard": true,
 	"osvVulnerabilityAlerts": true,
 	"vulnerabilityAlerts": {
-		"description": "Un correctif de sécurité est proposé tout de suite, sans les 7 jours d'attente. Il n'est jamais fusionné seul : il a moins de 7 jours.",
+		"description": "Un correctif de faille connue est proposé tout de suite, sans les 3 jours d'attente, et fusionné seul dès que les checks sont verts quand la première règle le donne : un correctif ou une mineure, hors 0.x, hors des paquets jamais fusionnés seuls. « automerge » ne s'écrit pas ici : ce bloc s'impose à toutes les règles, il fusionnerait aussi une majeure.",
 		"enabled": true,
 		"schedule": ["at any time"],
 		"minimumReleaseAge": null,
-		"automerge": false,
 		"labels": ["securite"]
 	},
 	"lockFileMaintenance": {
-		"description": "Une fois par mois, bun.lock est recalculé. Jamais fusionné seul : les dépendances indirectes y montent sans les 7 jours d'attente.",
+		"description": "Une fois par mois, bun.lock est recalculé. Jamais fusionné seul : les dépendances indirectes y montent sans les 3 jours d'attente.",
 		"enabled": true,
 		"schedule": ["before 7am on the first day of the month"]
 	},
@@ -119,11 +118,11 @@
 			"automerge": false
 		},
 		{
-			"description": "Une version majeure n'est proposée qu'après une case cochée au tableau de bord, et n'est jamais fusionnée seule.",
+			"description": "Une version majeure n'est proposée qu'après une case cochée au tableau de bord, et n'est jamais fusionnée seule, correctif de faille compris. Dernière règle du fichier : la dernière règle qui s'applique l'emporte.",
 			"matchUpdateTypes": ["major"],
 			"automerge": false,
 			"dependencyDashboardApproval": true,
-			"addLabels": ["majeure"]
+			"addLabels": ["major"]
 		}
 	]
 }
