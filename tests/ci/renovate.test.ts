@@ -14,6 +14,7 @@ import {
 	mergeProblems,
 	outcomeFor,
 	type PackageRule,
+	priorityProblems,
 	type RenovateConfig,
 	renovateProblems,
 	ruleProblems,
@@ -246,7 +247,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				(copy: RenovateConfig) => {
 					copy.prConcurrentLimit = 10
 				},
-				'« prConcurrentLimit » doit valoir 3, pas 10',
+				'« prConcurrentLimit » doit valoir 6, pas 10',
 			],
 			[
 				'everything merged alone',
@@ -746,6 +747,74 @@ describe('renovate.json: the rules Renovate will follow', () => {
 			],
 		])('red on %s', (_fault, change, expected) => {
 			expect(groupProblems(broken(change), followed).join('\n')).toContain(expected)
+		})
+	})
+
+	describe('Payload, Next and Node are created first when Renovate holds pull requests back', () => {
+		const priorityOf = (name: string, updateType: UpdateType, file?: string) =>
+			outcomeFor(config, dependency(name, file), updateType).prPriority
+
+		test('their pull requests come before the others, whatever the update, and nothing else jumps the queue', () => {
+			expect(priorityProblems(config, followed)).toEqual([])
+			for (const updateType of ['major', 'minor', 'patch', 'digest'] as const) {
+				expect(priorityOf('next', updateType), updateType).toBeGreaterThan(0)
+				expect(priorityOf('payload', updateType), updateType).toBeGreaterThan(0)
+				expect(priorityOf('@payloadcms/db-postgres', updateType), updateType).toBeGreaterThan(0)
+				expect(priorityOf('node', updateType, '.nvmrc'), updateType).toBeGreaterThan(0)
+				expect(priorityOf('node', updateType, 'Dockerfile'), updateType).toBeGreaterThan(0)
+				expect(priorityOf('react', updateType), updateType).toBe(0)
+				expect(priorityOf('zod', updateType), updateType).toBe(0)
+				// The types of Node are not the Node that runs.
+				expect(priorityOf('@types/node', updateType), updateType).toBe(0)
+			}
+			expect(outcomeFor(config, undefined, 'lockFileMaintenance').prPriority).toBe(0)
+		})
+
+		test.each([
+			[
+				'Next back in the queue',
+				(copy: RenovateConfig) => {
+					delete group(copy, 'next').prPriority
+				},
+				'next (package.json) attendrait son tour dans la file (minor) : les versions de Next portent ses correctifs de sécurité',
+			],
+			[
+				'a rule that sets a priority back to 0',
+				(copy: RenovateConfig) => {
+					rules(copy).push({ description: 'x', matchManagers: ['dockerfile'], prPriority: 0 })
+				},
+				'« prPriority » est un nombre entier au-dessus de 0',
+			],
+			[
+				'Payload sent to the end of the queue',
+				(copy: RenovateConfig) => {
+					group(copy, 'payload').prPriority = -1
+				},
+				'règle « payload » : « prPriority » est un nombre entier au-dessus de 0',
+			],
+			[
+				'a priority given to a package that has no reason to pass first',
+				(copy: RenovateConfig) => {
+					group(copy, 'tailwind').prPriority = 10
+				},
+				'tailwindcss (package.json) passerait devant ou derrière les autres (minor) sans raison',
+			],
+			[
+				'a priority given to everything',
+				(copy: RenovateConfig) => {
+					copy.prPriority = 10
+				},
+				'« prPriority » : la priorité ne se règle pas pour tout le dépôt',
+			],
+			[
+				'the monthly refresh of the lockfile passing first',
+				(copy: RenovateConfig) => {
+					rules(copy).push({ description: 'x', matchUpdateTypes: ['lockFileMaintenance'], prPriority: 5 })
+				},
+				'Le recalcul mensuel de bun.lock n’a pas de priorité',
+			],
+		])('red on %s', (_fault, change, expected) => {
+			expect(renovateProblems(broken(change), followed).join('\n')).toContain(expected)
 		})
 	})
 
