@@ -1513,6 +1513,6 @@ describe('issue 984: the CI watches the speed of the four reference pages', () =
 		expect(steps.some(run => run.includes('bun run bench:full'))).toBe(true)
 		expect(steps.at(-1)).toBe('bun run perf:ci')
 		expect(ci.jobs[AGGREGATOR]?.needs).toContain('perf')
-		// Warning, then error: the switch is a dated rule of the script, tested in tests/unit/perf-ci-gate.test.ts.
+		// What blocks and what is only said: rules of the script, tested in tests/unit/perf-ci-gate.test.ts.
 	})
 })

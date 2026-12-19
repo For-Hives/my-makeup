@@ -17,7 +17,8 @@
  * Options: `--base` (default http://127.0.0.1:<3100 + BENCH_OFFSET>), `--runs` (default 5), `--profile` and
  * `--talent` (a path; default the reference profile and the talent of the bench), `--chrome` (default the newest
  * Chromium of Playwright), `--out` (the report; the runs are written beside it, in a `.json` file),
- * `--indicative` (measure even when the machine is busy: the report says it is not frozen), `--accept "P01 LCP"`
+ * `--indicative` (measure even when the machine is busy: the report says it is not frozen), `--warm-up` (one pass over
+ * the four pages before the first one that counts, thrown away: what the CI asks), `--accept "P01 LCP"`
  * (a gap with the online site that was accepted in writing, by the owner: never one the tool decides; repeatable).
  * The method and how to read the report: docs/mesure/lighthouse.md.
  *
@@ -107,6 +108,11 @@ export interface Options {
 	/** Measure the production site (read only) instead of the bench of this machine. */
 	production: boolean
 	pauseMs: number
+	/**
+	 * One pass over the four pages before the first one that counts, thrown away: the first load of a page makes the
+	 * server resize its images and `npx` unpack Lighthouse, and that pass is the slow one of a run (the CI).
+	 */
+	warmUp: boolean
 }
 
 /** A production run names its report: the default one belongs to the bench, and the repository is public. */
@@ -141,6 +147,7 @@ export function readOptions(args: readonly string[], env: Record<string, string 
 		accepted: [],
 		production: false,
 		pauseMs: PAUSE_MS,
+		warmUp: false,
 	}
 	for (let i = 0; i < args.length; i++) {
 		const name = args[i]
@@ -156,6 +163,7 @@ export function readOptions(args: readonly string[], env: Record<string, string 
 		else if (name === '--chrome') options.chrome = value()
 		else if (name === '--out') options.out = value()
 		else if (name === '--indicative') options.indicative = true
+		else if (name === '--warm-up') options.warmUp = true
 		else if (name === '--accept') options.accepted.push(value())
 		else if (name === '--production') {
 			options.production = true
@@ -306,6 +314,13 @@ export async function run(args: readonly string[], env: Record<string, string | 
 		let version = LIGHTHOUSE_VERSION
 		let browser = 'inconnu'
 		try {
+			if (options.warmUp) {
+				for (const result of results) {
+					await lighthouse(new URL(result.path, base).href, chrome, folder)
+					console.log(`échauffement ${result.page} : passage non compté`)
+					await wait(options.pauseMs)
+				}
+			}
 			for (let pass = 1; pass <= options.runs; pass++) {
 				for (const result of results) {
 					const load1 = loadavg()[0] ?? 0
@@ -339,6 +354,7 @@ export async function run(args: readonly string[], env: Record<string, string | 
 			lighthouse: version,
 			browser,
 			runsPerPage: options.runs,
+			warmUp: options.warmUp,
 			pages: results,
 			cores,
 			busy,

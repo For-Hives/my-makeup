@@ -272,6 +272,12 @@ describe('le rapport', () => {
 	test('cinq passages par page et la médiane sont dits', () => {
 		expect(renderReport(measure([]), references)).toContain('5 passages par page, **médiane**')
 	})
+
+	test('un passage d’échauffement, quand il y en a eu un, est dit et n’est pas compté', () => {
+		const warmed = renderReport({ ...measure([]), warmUp: true }, references)
+		expect(warmed).toContain('5 passages par page après un passage d’échauffement non compté, **médiane**')
+		expect(renderReport(measure([]), references)).not.toContain('échauffement')
+	})
 })
 
 describe('la commande', () => {
@@ -325,12 +331,15 @@ describe('la commande', () => {
 			base: 'http://127.0.0.1:3376',
 			runs: 5,
 			indicative: false,
+			warmUp: false,
 		})
 		expect(readOptions(['--runs', '3', '--indicative', '--accept', 'P01 LCP'], {})).toMatchObject({
 			runs: 3,
 			indicative: true,
 			accepted: ['P01 LCP'],
+			warmUp: false,
 		})
+		expect(readOptions(['--warm-up'], {})).toMatchObject({ runs: 5, warmUp: true })
 		expect(() => readOptions(['--runs', '0'], {})).toThrow(Refused)
 		expect(() => readOptions(['--inconnue'], {})).toThrow(Refused)
 		expect(() => readOptions(['--base'], {})).toThrow(Refused)
