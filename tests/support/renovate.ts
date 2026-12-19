@@ -261,6 +261,7 @@ const RULE_SETTINGS = [
 	'allowedVersions',
 	'addLabels',
 	'enabled',
+	'prPriority',
 ] as const
 
 /** The values each matcher may hold: a name Renovate does not know matches nothing, and nobody notices. */
@@ -293,6 +294,8 @@ export interface Outcome {
 	enabled: boolean
 	groupName: string | undefined
 	allowedVersions: string | undefined
+	/** The place in the queue when Renovate holds pull requests back: the higher is created first, 0 when no rule says. */
+	prPriority: number
 }
 
 /**
@@ -316,6 +319,7 @@ export function outcomeFor(config: RenovateConfig, dependency: Followed | undefi
 		enabled: settings.enabled !== false,
 		groupName: typeof settings.groupName === 'string' ? settings.groupName : undefined,
 		allowedVersions: typeof settings.allowedVersions === 'string' ? settings.allowedVersions : undefined,
+		prPriority: typeof settings.prPriority === 'number' ? settings.prPriority : 0,
 	}
 }
 
@@ -335,7 +339,7 @@ export const FROZEN_SETTINGS: Readonly<Record<string, unknown>> = {
 	schedule: ['before 7am on monday'],
 	minimumReleaseAge: '7 days',
 	internalChecksFilter: 'strict',
-	prConcurrentLimit: 3,
+	prConcurrentLimit: 6,
 	prHourlyLimit: 2,
 	rangeStrategy: 'pin',
 	dependencyDashboard: true,
@@ -361,6 +365,7 @@ export const FROZEN_LOCK_FILE_MAINTENANCE: Readonly<Record<string, unknown>> = {
 const REFUSED_SETTINGS: Readonly<Record<string, string>> = {
 	automerge:
 		'la fusion automatique ne se règle pas pour tout le dépôt : seule la première règle la donne, aux mineures, correctifs et empreintes',
+	prPriority: 'la priorité ne se règle pas pour tout le dépôt : seule la règle d’un groupe la donne',
 	ignoreTests: 'Renovate fusionnerait sans attendre les checks',
 	baseBranchPatterns:
 		'Renovate ne suit que la branche par défaut : cette configuration reste sans effet tant que main porte l’ancien site',
@@ -452,6 +457,9 @@ export function ruleProblems(config: RenovateConfig): string[] {
 					`${label} : « ${key} » : ${REFUSED_SETTINGS[key] ?? 'un réglage que la garde ne connaît pas. L’ajouter à la garde avec son contrôle, dans le même commit'}.`
 				)
 
+		if ('prPriority' in rule && !(Number.isInteger(rule.prPriority) && Number(rule.prPriority) > 0))
+			problems.push(`${label} : « prPriority » est un nombre entier au-dessus de 0, qui fait passer la règle devant.`)
+
 		if (rule.automerge === true && (rule.automergeType !== 'pr' || rule.platformAutomerge !== true))
 			problems.push(
 				`${label} : une fusion automatique passe par une pull request que GitHub fusionne derrière les checks requis (« automergeType: pr », « platformAutomerge: true »).`
@@ -476,6 +484,8 @@ interface Family {
 	datasources?: readonly string[]
 	/** Why the family is never merged alone. Absent: it may be, behind the required check. */
 	neverAlone?: string
+	/** Why its pull request is created before the others when Renovate holds some back. Absent: it waits its turn. */
+	first?: string
 	/** Why its members move together. */
 	together: string
 }
@@ -486,12 +496,14 @@ export const FAMILIES: readonly Family[] = [
 		group: 'payload',
 		names: ['payload', '@payloadcms/**'],
 		neverAlone: 'Payload change le schéma et les fichiers générés',
+		first: 'les versions de Payload portent ses correctifs de sécurité',
 		together: 'chaque paquet @payloadcms exige la version exacte de payload',
 	},
 	{
 		group: 'next',
 		names: ['next', '@next/**'],
 		neverAlone: 'Next porte tout le rendu du site',
+		first: 'les versions de Next portent ses correctifs de sécurité',
 		together: 'les paquets de Next suivent sa version',
 	},
 	{
@@ -527,6 +539,7 @@ export const FAMILIES: readonly Family[] = [
 		group: 'node',
 		names: ['node'],
 		datasources: ['docker', 'node-version'],
+		first: 'une version de sécurité de Node n’est pas signalée comme une alerte',
 		together: 'la garde C04 exige le même Node dans .nvmrc et dans le Dockerfile',
 	},
 	{
@@ -661,6 +674,35 @@ export function groupProblems(config: RenovateConfig, followed: readonly Followe
 }
 
 /**
+ * When Renovate holds pull requests back (`prConcurrentLimit`, `prHourlyLimit`), the families whose
+ * versions carry security fixes come first: Payload, Next and Node. A security release of one of
+ * them is not always known as an alert, and would otherwise wait behind every other update. Nothing
+ * else jumps the queue: a priority given to everything is a priority given to nothing.
+ */
+export function priorityProblems(config: RenovateConfig, followed: readonly Followed[]): string[] {
+	const problems = new Set<string>()
+	for (const dependency of [...followed, ...FUTURE_MEMBERS]) {
+		if (dependency.depType === 'engines') continue
+		const family = familyOf(dependency)
+		for (const updateType of UPDATE_TYPES) {
+			if (updateType === 'lockFileMaintenance') continue
+			const priority = outcomeFor(config, dependency, updateType).prPriority
+			if (family?.first !== undefined && priority <= 0)
+				problems.add(
+					`${label(dependency)} attendrait son tour dans la file (${updateType}) : ${family.first}, il est proposé avant les autres (« prPriority »).`
+				)
+			if (family?.first === undefined && priority !== 0)
+				problems.add(
+					`${label(dependency)} passerait devant ou derrière les autres (${updateType}) sans raison : seuls Payload, Next et Node ont une priorité.`
+				)
+		}
+	}
+	if (outcomeFor(config, undefined, 'lockFileMaintenance').prPriority !== 0)
+		problems.add('Le recalcul mensuel de bun.lock n’a pas de priorité : seuls Payload, Next et Node en ont une.')
+	return [...problems]
+}
+
+/**
  * Everything the repository holds is followed. One exception, on purpose: `engines.node` is
  * a line (« 24.x ») the guard C04 keeps in step with .nvmrc, and Renovate would pin it.
  */
@@ -742,6 +784,7 @@ export function renovateProblems(config: RenovateConfig, followed: readonly Foll
 		...settingsProblems(config),
 		...mergeProblems(config, followed),
 		...groupProblems(config, followed),
+		...priorityProblems(config, followed),
 		...followProblems(config, followed),
 		...capProblems(config),
 	]

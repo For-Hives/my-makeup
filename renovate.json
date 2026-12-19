@@ -6,7 +6,7 @@
 	"schedule": ["before 7am on monday"],
 	"minimumReleaseAge": "7 days",
 	"internalChecksFilter": "strict",
-	"prConcurrentLimit": 3,
+	"prConcurrentLimit": 6,
 	"prHourlyLimit": 2,
 	"rangeStrategy": "pin",
 	"dependencyDashboard": true,
@@ -34,17 +34,19 @@
 			"platformAutomerge": true
 		},
 		{
-			"description": "Payload et ses paquets montent ensemble, à la même version exacte. Jamais fusionnés seuls : relire les migrations et les fichiers générés.",
+			"description": "Payload et ses paquets montent ensemble, à la même version exacte. Jamais fusionnés seuls : relire les migrations et les fichiers générés. Proposés avant le reste de la file : leurs versions portent des correctifs de sécurité.",
 			"groupName": "payload",
 			"matchPackageNames": ["payload", "@payloadcms/**"],
 			"automerge": false,
+			"prPriority": 10,
 			"addLabels": ["payload", "migration-a-verifier"]
 		},
 		{
-			"description": "Next et ses paquets montent ensemble. Jamais fusionnés seuls.",
+			"description": "Next et ses paquets montent ensemble. Jamais fusionnés seuls. Proposés avant le reste de la file : leurs versions portent des correctifs de sécurité.",
 			"groupName": "next",
 			"matchPackageNames": ["next", "@next/**"],
-			"automerge": false
+			"automerge": false,
+			"prPriority": 10
 		},
 		{
 			"description": "React, react-dom et leurs types montent ensemble.",
@@ -75,11 +77,12 @@
 			"automerge": false
 		},
 		{
-			"description": "Node : .nvmrc et les images du Dockerfile montent ensemble (garde C04), sur une ligne à support long seulement.",
+			"description": "Node : .nvmrc et les images du Dockerfile montent ensemble (garde C04), sur une ligne à support long seulement. Proposé avant le reste de la file : une version de sécurité de Node n'est pas signalée comme une alerte.",
 			"groupName": "node",
 			"matchDatasources": ["docker", "node-version"],
 			"matchPackageNames": ["node"],
-			"allowedVersions": "/^(24|26)\\./"
+			"allowedVersions": "/^(24|26)\\./",
+			"prPriority": 10
 		},
 		{
 			"description": "engines.node vaut « 24.x » : la garde C04 le tient sur la ligne de .nvmrc, à la main. Renovate le figerait sur une version exacte.",

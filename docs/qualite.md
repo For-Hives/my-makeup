@@ -375,7 +375,8 @@ gh pr list --repo For-Hives/my-makeup --author "app/renovate" --state open
 |---|---|
 | Versions | Exactes partout, jamais une plage. Les actions sont figées par leur commit, les images par leur étiquette et leur empreinte, qui montent ensemble. |
 | Attente | 7 jours après la publication, pour toute version. Une version dont la date de publication est inconnue attend. |
-| Rythme | Le lundi avant 7 h, heure de Paris. 3 pull requests ouvertes au plus, 2 nouvelles par heure au plus. |
+| Rythme | Le lundi avant 7 h, heure de Paris. 6 pull requests ouvertes au plus, 2 nouvelles par heure au plus. Un correctif de sécurité signalé comme une alerte ne compte pas dans ces limites. |
+| Ordre de la file | Quand la limite retient des pull requests, celles de Payload, de Next et de Node sont créées avant les autres (`prPriority`) : leurs versions portent des correctifs de sécurité, et une version de sécurité de Node n'est pas signalée comme une alerte. |
 | Fusion automatique | Une mineure, un correctif ou une empreinte, d'une version qui n'est pas une 0.x. Toujours par une pull request, que GitHub fusionne derrière les checks requis. |
 | Jamais fusionnés seuls | Payload, Next, Biome et Playwright. Aussi : bun, PostgreSQL, les versions forcées (`overrides`), les actions et la machine de la CI. |
 | Majeures | Proposées seulement après une case cochée au tableau de bord de Renovate, et jamais fusionnées seules. |
