@@ -205,9 +205,11 @@ jobs:
           retention-days: 14
 
   # Issue 984: the speed of the four reference pages (P01 to P04, plan 02 §7.5). The application is built and started
-  # on the bench (bench:full), Lighthouse measures it in mobile (3 runs per page, median), and scripts/perf/ci-gate.ts
-  # judges the medians with the budgets of the plan: a warning until 06/11/2026, an error from that day. The softness is
-  # in the script, not in the workflow (no `continue-on-error`): the date and the rules are tested in
+  # on the bench (bench:full), Lighthouse measures it in mobile (one warm-up pass that does not count, then 5 runs per
+  # page, median), and scripts/perf/ci-gate.ts judges the medians. A missed budget of the plan is always said, as a
+  # warning; the job is red when a budget is missed past what a runner can hold: the simulated LCP over 4,0 s, the
+  # performance score under 85 (ceilings read on 42 runs, docs/tests/vitesse-et-nuit.md), any other budget of the plan.
+  # The softness is in the script, not in the workflow (no `continue-on-error`): the rules are tested in
   # tests/unit/perf-ci-gate.test.ts. Parallel to the other jobs: nothing waits for the build job.
   perf:
     name: perf
