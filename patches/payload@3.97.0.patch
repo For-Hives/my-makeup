@@ -1,23 +1,3 @@
-diff --git a/node_modules/payload/.bun-tag-93bf82f2668d14a3 b/.bun-tag-93bf82f2668d14a3
-new file mode 100644
-index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-diff --git a/node_modules/payload/.bun-tag-d5662fff3433d31 b/.bun-tag-d5662fff3433d31
-new file mode 100644
-index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-diff --git a/dist/utilities/checkDocumentLockStatus.js b/dist/utilities/checkDocumentLockStatus.js
-index 502abc62a4a1281e86509bf6957f5a3b79f76bac..eb39b1b90c118e89dc5e34e3dda2462d93a98ce0 100644
---- a/dist/utilities/checkDocumentLockStatus.js
-+++ b/dist/utilities/checkDocumentLockStatus.js
-@@ -46,6 +46,9 @@ export const checkDocumentLockStatus = async ({ id, collectionSlug, globalSlug,
-             collection: lockedDocumentsCollectionSlug,
-             limit: 1,
-             pagination: false,
-+            // In the transaction of the operation, like the deleteMany below: without req, postgres reads on a
-+            // second connection while the operation holds one, and enough saves at once exhaust the pool for good.
-+            req: payload.db.name === 'mongoose' ? undefined : req,
-             sort: '-updatedAt',
-             where: lockedDocumentQuery
-         });
 diff --git a/dist/utilities/logError.js b/dist/utilities/logError.js
 index 33f02c36528bb62be4d781e7d57acd1d59181ce5..6a494cb2df2db231afb7f0ec6ee6e1406d252db8 100644
 --- a/dist/utilities/logError.js
