@@ -331,6 +331,8 @@ export interface Measure {
 	lighthouse: string
 	browser: string
 	runsPerPage: number
+	/** True when one pass over the four pages was made first and thrown away. */
+	warmUp?: boolean
 	pages: PageResult[]
 	cores: number
 	/** Empty when the machine was at rest before and during the runs. */
@@ -363,7 +365,7 @@ export function renderReport(
 			measure.target === 'production'
 				? `site de production, version déployée \`${measure.commit}\`, lu en lecture seule depuis ce poste, réseau réel`
 				: `application construite depuis le commit \`${measure.commit}\`, servie par \`next start\` sur le banc de test de ce poste (jeu fictif, aucune donnée réelle)`
-		}. Lighthouse ${measure.lighthouse}, ${measure.browser}, **mobile** (réglages par défaut : Moto G Power émulé, débit simulé de 1,6 Mb/s, latence de 150 ms, processeur ralenti ×4). ${measure.runsPerPage} passages par page, **médiane** de chaque mesure prise séparément.`
+		}. Lighthouse ${measure.lighthouse}, ${measure.browser}, **mobile** (réglages par défaut : Moto G Power émulé, débit simulé de 1,6 Mb/s, latence de 150 ms, processeur ralenti ×4). ${measure.runsPerPage} passages par page${measure.warmUp ? ' après un passage d’échauffement non compté' : ''}, **médiane** de chaque mesure prise séparément.`
 	)
 	lines.push('')
 	lines.push(
