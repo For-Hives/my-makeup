@@ -44,9 +44,20 @@ describe('le verrou se lit dans la transaction de l’enregistrement, sans patch
 	})
 })
 
+describe('les classes d’erreur de payload fixent leur nom elles-mêmes, depuis payload 3.92.0', () => {
+	// Payload 3.90.2 read `this.constructor.name`, which a minified bundle renames: the reason of the patch. Since
+	// 3.92.0 each class writes its name as a string, which no renaming changes: the patch of logError is no longer
+	// needed, and may be removed as long as this holds on the installed package.
+	test.each(['APIError', 'AuthenticationError', 'Forbidden', 'UnauthorizedError', 'UnverifiedEmail'])('%s', name => {
+		const code = read(`node_modules/payload/dist/errors/${name}.js`)
+		expect(code).toContain(`this.name = '${name}';`)
+		expect(code).not.toContain('this.name = this.constructor.name')
+	})
+})
+
 describe('le niveau d’un refus de Payload ne dépend pas du nom des classes (ticket 223, constat 10)', () => {
-	// A production bundle is minified: the classes are renamed, so `err.name` is `c` or `l`. The patched logError
-	// tells the three classes by their constructor. The renaming is simulated by overwriting `name`.
+	// A production bundle is minified: the classes were renamed, so `err.name` was `c` or `l`. The patched logError
+	// tells the five classes by their constructor. The renaming is simulated by overwriting `name`.
 	const levels = {
 		APIError: 'info',
 		AuthenticationError: 'info',

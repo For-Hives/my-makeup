@@ -7,6 +7,9 @@
  * of the space would take her for signed out. A navigation that a page of this site starts is
  * « same-origin », and the cookie counts. No script is needed.
  *
+ * Since Payload 3.94.0, Payload itself accepts the cookie of a top-level navigation another site started,
+ * on a GET or a HEAD (tests/unit/payload-config.test.ts): the relay is kept, and no longer the only way.
+ *
  * No `next` import: the return from Google and the proxy both answer with it.
  */
 

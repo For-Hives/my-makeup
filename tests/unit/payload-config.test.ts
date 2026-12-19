@@ -303,7 +303,11 @@ describe('I05: GraphQL is switched off, its two routes answer 404 without runnin
 })
 
 describe('a session cookie counts only when the request comes from a trusted origin', () => {
-	type ExtractJWT = (args: { headers: Headers; payload: { config: SanitizedConfig } }) => null | string
+	type ExtractJWT = (args: {
+		headers: Headers
+		payload: { config: SanitizedConfig }
+		req?: { method: string }
+	}) => null | string
 
 	/** Payload's own gate, not exported by the package: the file is loaded by its path. */
 	const gate = async (): Promise<ExtractJWT> =>
@@ -331,5 +335,25 @@ describe('a session cookie counts only when the request comes from a trusted ori
 		expect(token({ 'Sec-Fetch-Site': 'cross-site' })).toBeNull()
 		// A client that is not a browser sends neither header: its cookie is ignored.
 		expect(token({})).toBeNull()
+	})
+
+	test('since Payload 3.94.0, a page another site opens keeps its cookie, on a read only', async () => {
+		const extractJWT = await gate()
+		const config = await configUnder(online)
+		const token = (headers: Record<string, string>, method?: string) =>
+			extractJWT({ headers: from(headers), payload: { config }, req: method ? { method } : undefined })
+		// A link in a mail or a search result: a top-level navigation another site started.
+		const navigation = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' }
+
+		// A page rendered by the server (no method is known) and a GET or a HEAD of the API: the cookie counts.
+		expect(token(navigation)).toBe('jeton-de-test')
+		expect(token(navigation, 'GET')).toBe('jeton-de-test')
+		expect(token(navigation, 'HEAD')).toBe('jeton-de-test')
+		// Anything that writes, and anything that is not the page itself (a frame, a fetch, an image): still ignored.
+		for (const method of ['POST', 'PATCH', 'PUT', 'DELETE'])
+			expect({ method, token: token(navigation, method) }).toEqual({ method, token: null })
+		expect(token({ ...navigation, 'Sec-Fetch-Dest': 'iframe' })).toBeNull()
+		expect(token({ ...navigation, 'Sec-Fetch-Mode': 'cors' })).toBeNull()
+		expect(token({ ...navigation, 'Sec-Fetch-Mode': 'no-cors', 'Sec-Fetch-Dest': 'image' })).toBeNull()
 	})
 })
