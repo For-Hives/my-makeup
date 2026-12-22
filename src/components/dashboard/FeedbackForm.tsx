@@ -18,7 +18,7 @@ import { EDIT_LINK, SECONDARY } from './overview/card'
 
 export type FeedbackAction = (previous: FeedbackState, form: FormData) => Promise<FeedbackState>
 
-const EMPTY: FeedbackValues = { kind: null, message: '', consent: false }
+const EMPTY: FeedbackValues = { kind: null, message: '', consent: false, signature: '' }
 
 /** A request that fails on the way (the network, a proxy) throws in the client script of Next: her text stays, and it is said. */
 const withNetworkFailure =
@@ -33,12 +33,13 @@ const withNetworkFailure =
 
 /**
  * The form of « Ton avis sur My Makeup »: what she wants to send, her text, and for a testimonial alone the box that
- * allows it to be quoted, never ticked for her, with the exact signature. Without a first name or a town there is no
- * box: a sentence says why, and the testimonial can go all the same, for the team only.
+ * allows it to be quoted, never ticked for her, with the exact signature. Without a first name or a place there is no
+ * box: a sentence says why, and the testimonial can go all the same, for the team only. The links of the form open in
+ * another tab, so that what she typed stays.
  *
  * The page does not block the submit: the server checks, and answers one sentence per field. After a refusal the fields
  * come back with what she typed and the first one in error takes the focus. Two presses send one message. Once stored,
- * the confirmation takes the place of the form and the focus; a button brings an empty form back.
+ * the confirmation takes the place of the form and the focus; a button brings an empty form back, on its first choice.
  */
 export function FeedbackForm({
 	send,
@@ -47,7 +48,7 @@ export function FeedbackForm({
 	withdrawals,
 }: {
 	send: FeedbackAction
-	/** The signature of her testimonials, `null` when her first name or her town is missing. */
+	/** The signature of her testimonials, `null` when her first name or her place is missing. */
 	quotedAs: string | null
 	/** The block of her page to fill in when the signature is not whole. */
 	completeHref: string
@@ -59,6 +60,7 @@ export function FeedbackForm({
 	const lock = useRef(false)
 	const form = useRef<HTMLFormElement>(null)
 	const confirmation = useRef<HTMLParagraphElement>(null)
+	const again = useRef(false)
 	const generations = useRef(0)
 	// A new number for each answer: React empties a form once its action has answered, so the fields are mounted again and
 	// take what she typed back.
@@ -76,6 +78,9 @@ export function FeedbackForm({
 
 	useEffect(() => {
 		if (sent) confirmation.current?.focus()
+		// Only after her press: a consent taken back brings the form back too, and the focus is then on its sentence.
+		else if (again.current) form.current?.querySelector<HTMLElement>('input[type="radio"]')?.focus()
+		again.current = false
 	}, [sent])
 
 	useEffect(() => {
@@ -94,7 +99,14 @@ export function FeedbackForm({
 				>
 					{sentText(sent)}
 				</p>
-				<button type="button" onClick={() => setRead(state)} className={pillClassName({ size: 'sm' })}>
+				<button
+					type="button"
+					onClick={() => {
+						again.current = true
+						setRead(state)
+					}}
+					className={pillClassName({ size: 'sm' })}
+				>
 					Envoyer un autre message
 				</button>
 			</div>
@@ -204,27 +216,33 @@ function Fields({
 								Pour autoriser la citation, il nous faut ton prénom et ta ville. Tu peux aussi envoyer ton témoignage
 								sans : seule l’équipe le lira.
 							</p>
-							<a href={completeHref} className={EDIT_LINK}>
+							<p className={`mt-2 ${SECONDARY}`}>
+								Ton profil s’ouvre dans un autre onglet : ton texte reste ici, et la case apparaît à ton retour.
+							</p>
+							<a href={completeHref} target="_blank" rel="noopener" className={EDIT_LINK}>
 								Compléter mon profil
 							</a>
 						</>
 					) : (
 						<>
+							<input type="hidden" name="signature" value={quotedAs} />
 							<label
 								htmlFor="avis-accord"
 								className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg leading-6"
 							>
 								<input
+									// A box ticked under one signature is never ticked under another.
+									key={quotedAs}
 									id="avis-accord"
 									name="consent"
 									type="checkbox"
-									defaultChecked={initial.consent}
+									defaultChecked={initial.consent && initial.signature === quotedAs}
 									aria-describedby="aide-accord"
 									className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-700"
 								/>
 								<span>
 									J’autorise My Makeup à citer ce témoignage, signé « {quotedAs} », sur son site et sur ses réseaux
-									sociaux.
+									sociaux, pour faire connaître My Makeup.
 								</span>
 							</label>
 							<p id="aide-accord" className={`mt-2 ${SECONDARY}`}>
@@ -233,6 +251,8 @@ function Fields({
 							</p>
 							<a
 								href="/politique-de-confidentialite"
+								target="_blank"
+								rel="noopener"
 								className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
 							>
 								Politique de confidentialité

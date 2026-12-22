@@ -37,6 +37,8 @@ export const FEEDBACK_MESSAGES = {
 	kind: 'Choisis ce que tu veux nous envoyer.',
 	tooShort: `Écris ton message : ${FEEDBACK_LIMITS.min} caractères au moins.`,
 	tooLong: `Ton message ne doit pas dépasser ${FEEDBACK_LIMITS.max} caractères.`,
+	signatureChanged:
+		'Ta signature a changé depuis que tu as ouvert cette page. Relis-la, puis coche de nouveau la case si tu es d’accord. Ton texte est gardé.',
 	throttled: 'Tu as envoyé beaucoup de messages aujourd’hui. Ton texte est gardé dans le formulaire : réessaie demain.',
 	notSaved: 'Ton message n’a pas été envoyé. Ton texte est gardé dans le formulaire : réessaie dans un instant.',
 	notWithdrawn: `Ton accord n’a pas pu être retiré. Réessaie dans un instant, ou écris à ${PUBLISHER.email}.`,
@@ -47,6 +49,8 @@ export interface FeedbackValues {
 	readonly kind: FeedbackKind | null
 	readonly message: string
 	readonly consent: boolean
+	/** The signature she had next to the box, '' when there was none: compared with hers, never stored. */
+	readonly signature: string
 }
 
 export type FeedbackErrors = Partial<Record<'kind' | 'message', string>>
@@ -64,10 +68,12 @@ const isKind = (value: unknown): value is FeedbackKind => (FEEDBACK_KINDS as rea
 export function readFeedbackValues(form: { get: (name: string) => unknown }): FeedbackValues {
 	const kind = form.get('kind')
 	const message = form.get('message')
+	const signature = form.get('signature')
 	return {
 		kind: isKind(kind) ? kind : null,
 		message: typeof message === 'string' ? message.replaceAll('\0', '').replace(/\r\n?/g, '\n') : '',
 		consent: form.get('consent') === 'on',
+		signature: typeof signature === 'string' ? signature : '',
 	}
 }
 
@@ -88,13 +94,16 @@ export function checkFeedback({ kind, message }: FeedbackValues): FeedbackCheck 
 
 /**
  * Whether a testimonial may be quoted, on the site or on the social networks: the one rule. Her space, the server and
- * any future public reading ask it here.
+ * any future public reading ask it here. A testimonial whose account is gone (the database empties the link) is never
+ * quoted: nobody is left to take the consent back.
  */
 export const isQuotable = (feedback: {
+	readonly pro?: unknown
 	readonly kind: FeedbackKind
 	readonly consentAt?: string | null
 	readonly withdrawnAt?: string | null
-}): boolean => feedback.kind === 'testimonial' && Boolean(feedback.consentAt) && !feedback.withdrawnAt
+}): boolean =>
+	Boolean(feedback.pro) && feedback.kind === 'testimonial' && Boolean(feedback.consentAt) && !feedback.withdrawnAt
 
 /** Whether « Mon espace » still invites her: she has neither said « Non merci » nor sent anything yet. */
 export const inviteIsOpen = (account: {
@@ -104,7 +113,8 @@ export const inviteIsOpen = (account: {
 
 /** What she reads once her message is stored. */
 export function sentText({ kind, quotedAs }: { kind: FeedbackKind; quotedAs: string | null }): string {
-	if (kind !== 'testimonial') return 'Merci, ton message est bien arrivé. L’équipe va le lire.'
+	if (kind !== 'testimonial')
+		return 'Merci, ton message est bien arrivé. L’équipe va le lire. Si My Makeup t’aide, tu peux aussi nous laisser un témoignage.'
 	return quotedAs === null
 		? 'Merci pour ton témoignage ! Seule l’équipe le lira.'
 		: `Merci pour ton témoignage ! Nous pourrons le citer, signé « ${quotedAs} ».`
@@ -129,6 +139,7 @@ export interface MyTestimonial {
 
 /** Where the consent of a testimonial stands, in the words of her space. */
 export function consentText(testimonial: {
+	readonly pro?: unknown
 	readonly kind: FeedbackKind
 	readonly quotedAs?: string | null
 	readonly consentAt?: string | null
@@ -139,4 +150,12 @@ export function consentText(testimonial: {
 	if (isQuotable(testimonial) && testimonial.consentAt)
 		return `Tu nous autorises à le citer, signé « ${testimonial.quotedAs ?? ''} », depuis le ${DAY.format(new Date(testimonial.consentAt))}.`
 	return 'Seule l’équipe le lit.'
+}
+
+/** The way to give a consent after the fact, under her testimonials: said for the last one, while it may not be quoted. */
+export function quoteHint(testimonials: readonly MyTestimonial[], hasSignature: boolean): string | null {
+	const [latest] = testimonials
+	if (latest === undefined || latest.quotable) return null
+	if (latest.withdrawn) return 'Tu as changé d’avis ? Envoie un nouveau témoignage.'
+	return hasSignature ? 'Pour nous autoriser à citer ton témoignage, envoie-le à nouveau en cochant la case.' : null
 }

@@ -109,7 +109,12 @@ describe('le texte des trois pages', () => {
 		expect(text).toContain('Seuls les administrateurs de My Makeup peuvent le lire.')
 		expect(text).toContain("que si vous l'avez autorisé en cochant une case séparée")
 		expect(text).toContain('Vous retirez cet accord à tout moment depuis votre espace')
-		expect(text).toContain('supprimer votre compte supprime vos avis de notre serveur')
+		expect(text).toContain(
+			'supprimer votre compte supprime vos avis de notre serveur, et nous retirons dès que possible'
+		)
+		// What the consent is for, and the signature she reads next to the box.
+		expect(text).toContain('faire connaître My Makeup (consentement)')
+		expect(text).toContain("ou de vos pays si vous n'avez pas indiqué de ville")
 	})
 
 	test('issue 1004 : les CGU disent ce que le badge garantit et ce qu’il ne garantit pas', async () => {

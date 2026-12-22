@@ -52,7 +52,8 @@ export async function sendMyFeedback(_previous: FeedbackState, form: FormData): 
 		form,
 		mail: teamMail(payload),
 	})
-	if ('sent' in result) revalidatePath(FEEDBACK_PATH)
+	// After a refusal too: the signature next to the box is then the one of today.
+	revalidatePath(FEEDBACK_PATH)
 	return result
 }
 

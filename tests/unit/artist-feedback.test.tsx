@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import { act, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FeedbackAccountCard, FeedbackInvite } from '@/components/dashboard/FeedbackCards'
 import { type FeedbackAction, FeedbackForm } from '@/components/dashboard/FeedbackForm'
 import { TestimonialConsent, type WithdrawAction } from '@/components/dashboard/TestimonialConsent'
-import { consentWithdrawnEmail, feedbackReceivedEmail } from '@/lib/emails/feedback'
+import { consentWithdrawnEmail, feedbackReceivedEmail, quotableDeletedEmail } from '@/lib/emails/feedback'
 import {
 	checkFeedback,
 	consentText,
@@ -11,6 +12,8 @@ import {
 	type FeedbackState,
 	inviteIsOpen,
 	isQuotable,
+	type MyTestimonial,
+	quoteHint,
 	readFeedbackValues,
 	sentText,
 } from '@/lib/feedback/feedback'
@@ -58,7 +61,7 @@ describe('ce qu’elle envoie', () => {
 	})
 })
 
-describe('la signature : « Prénom, Ville », rien d’autre', () => {
+describe('la signature : le prénom et le lieu, rien d’autre', () => {
 	test('prénom et commune ; à l’étranger, la ville saisie', () => {
 		expect(signatureOf({ firstName: ' Léa ', city: { name: 'Annecy' } })).toEqual({
 			complete: true,
@@ -68,6 +71,16 @@ describe('la signature : « Prénom, Ville », rien d’autre', () => {
 			complete: true,
 			quotedAs: 'Léa, Genève',
 		})
+	})
+
+	test('plusieurs pays, ou un pays sans ville : les pays, car le profil n’y accepte ou n’y demande pas de ville', () => {
+		const abroad = (countries: string[], town?: string) =>
+			signatureOf({ firstName: 'Léa', zoneKind: 'countries', countries, town: town ?? null })
+		expect(abroad(['FR', 'CH'])).toEqual({ complete: true, quotedAs: 'Léa, France et Suisse' })
+		// A town left over from before the second country is not hers alone any more.
+		expect(abroad(['BE', 'LU'], 'Arlon')).toEqual({ complete: true, quotedAs: 'Léa, Belgique et Luxembourg' })
+		expect(abroad(['BE'])).toEqual({ complete: true, quotedAs: 'Léa, Belgique' })
+		expect(abroad([])).toEqual({ complete: false, missing: 'place' })
 	})
 
 	test('sans prénom ou sans ville, elle dit le bloc à compléter', () => {
@@ -83,19 +96,44 @@ describe('la signature : « Prénom, Ville », rien d’autre', () => {
 
 describe('quand un témoignage peut être cité', () => {
 	test('un témoignage, un accord donné, pas de retrait : les trois ensemble', () => {
-		expect(isQuotable({ kind: 'testimonial', consentAt: NOON })).toBe(true)
-		expect(isQuotable({ kind: 'testimonial' })).toBe(false)
-		expect(isQuotable({ kind: 'testimonial', consentAt: NOON, withdrawnAt: NOON })).toBe(false)
-		expect(isQuotable({ kind: 'idea', consentAt: NOON })).toBe(false)
+		expect(isQuotable({ pro: 1, kind: 'testimonial', consentAt: NOON })).toBe(true)
+		expect(isQuotable({ pro: 1, kind: 'testimonial' })).toBe(false)
+		expect(isQuotable({ pro: 1, kind: 'testimonial', consentAt: NOON, withdrawnAt: NOON })).toBe(false)
+		expect(isQuotable({ pro: 1, kind: 'idea', consentAt: NOON })).toBe(false)
+	})
+
+	test('sans compte, plus personne ne peut retirer l’accord : il n’est plus citable', () => {
+		expect(isQuotable({ pro: null, kind: 'testimonial', consentAt: NOON })).toBe(false)
+	})
+
+	test('le dernier témoignage pas citable dit comment donner l’accord, jamais une consigne impossible', () => {
+		const one = (quotable: boolean, withdrawn = false): MyTestimonial => ({
+			id: 1,
+			message: 'Un témoignage fictif.',
+			quotable,
+			withdrawn,
+			consentText: '',
+		})
+		expect(quoteHint([], true)).toBeNull()
+		expect(quoteHint([one(false)], true)).toContain('envoie-le à nouveau en cochant la case')
+		expect(quoteHint([one(false)], false)).toBeNull()
+		expect(quoteHint([one(false, true)], true)).toBe('Tu as changé d’avis ? Envoie un nouveau témoignage.')
+		// Sent again with the box: the older one asks for nothing any more.
+		expect(quoteHint([one(true), one(false)], true)).toBeNull()
 	})
 
 	test('son espace dit où en est l’accord, à la date de Paris', () => {
-		const given = { kind: 'testimonial', quotedAs: 'Léa, Annecy', consentAt: '2026-12-21T23:30:00.000Z' } as const
+		const given = {
+			pro: 1,
+			kind: 'testimonial',
+			quotedAs: 'Léa, Annecy',
+			consentAt: '2026-12-21T23:30:00.000Z',
+		} as const
 		expect(consentText(given)).toBe('Tu nous autorises à le citer, signé « Léa, Annecy », depuis le 22 décembre 2026.')
 		expect(consentText({ ...given, quotedAs: null, withdrawnAt: NOON })).toStartWith(
 			'Accord retiré le 22 décembre 2026. Nous ne citerons plus ce témoignage.'
 		)
-		expect(consentText({ kind: 'testimonial' })).toBe('Seule l’équipe le lit.')
+		expect(consentText({ pro: 1, kind: 'testimonial' })).toBe('Seule l’équipe le lit.')
 	})
 
 	test('l’invitation est ouverte tant que rien ne l’a fermée', () => {
@@ -126,6 +164,20 @@ describe('les courriels à l’équipe', () => {
 			action: { libelle: 'Voir le témoignage' },
 		})
 	})
+
+	test('un compte supprimé avec des témoignages citables : leurs numéros, sans lien vers une fiche disparue', () => {
+		const one = quotableDeletedEmail([12])
+		expect(one).toMatchObject({
+			sujet: 'Témoignage supprimé avec un compte',
+			paragraphes: [
+				'Un compte a été supprimé avec son témoignage n° 12, qui pouvait être cité. S’il a été publié quelque part, retire-le.',
+			],
+		})
+		expect(one.action).toBeUndefined()
+		expect(quotableDeletedEmail([12, 15]).paragraphes[0]).toContain(
+			'ses témoignages n° 12, 15, qui pouvaient être cités'
+		)
+	})
 })
 
 describe('les deux cartes de « Mon espace »', () => {
@@ -136,7 +188,8 @@ describe('les deux cartes de « Mon espace »', () => {
 		expect(invite).toContain('Non merci')
 		const card = renderToStaticMarkup(<FeedbackAccountCard />)
 		expect(card).toContain('href="/auth/profil/avis"')
-		expect(pageText(card)).toContain('Mes avis sur My Makeup')
+		expect(pageText(card)).toContain('Donner mon avis')
+		expect(pageText(card)).toContain('laisse un témoignage')
 	})
 })
 
@@ -164,7 +217,7 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		await dom.cliquer(radio(zone, 'testimonial'))
 		expect(box(zone)?.checked).toBe(false)
 		expect(zone.textContent).toContain(
-			'J’autorise My Makeup à citer ce témoignage, signé « Léa, Annecy », sur son site et sur ses réseaux sociaux.'
+			'J’autorise My Makeup à citer ce témoignage, signé « Léa, Annecy », sur son site et sur ses réseaux sociaux, pour faire connaître My Makeup.'
 		)
 		// Going away and back never leaves it ticked.
 		const ticked = box(zone)
@@ -172,6 +225,43 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		await dom.cliquer(radio(zone, 'problem'))
 		await dom.cliquer(radio(zone, 'testimonial'))
 		expect(box(zone)?.checked).toBe(false)
+	})
+
+	test('la signature affichée part avec la case, et une case cochée ne passe jamais sous une autre signature', async () => {
+		const sent: unknown[] = []
+		let show: (quotedAs: string) => void = () => undefined
+		function Page() {
+			const [quotedAs, setQuotedAs] = useState('Léa, Annecy')
+			show = setQuotedAs
+			return form(async (_previous, data) => {
+				sent.push([data.get('signature'), data.get('consent')])
+				return { values: readFeedbackValues(data), failure: FEEDBACK_MESSAGES.notSaved }
+			}, quotedAs)
+		}
+		const zone = await dom.monter(<Page />)
+		await dom.cliquer(radio(zone, 'testimonial'))
+		await dom.cliquer(box(zone) as HTMLInputElement)
+		await dom.cliquer(dom.bouton('Envoyer'))
+		await dom.attendre(() => zone.querySelector('[role="alert"] p'))
+		expect(sent).toEqual([['Léa, Annecy', 'on']])
+		expect(box(zone)?.checked).toBe(true)
+		// Her town changed in another tab, and the page was read again.
+		await act(async () => show('Léa, Nantes'))
+		expect(zone.textContent).toContain('signé « Léa, Nantes »')
+		expect(box(zone)?.checked).toBe(false)
+	})
+
+	test('un lien du formulaire s’ouvre dans un autre onglet : ce qu’elle a écrit reste', async () => {
+		for (const [quotedAs, href] of [
+			['Léa, Annecy', '/politique-de-confidentialite'],
+			[null, COMPLETE],
+		] as const) {
+			const zone = await dom.monter(form(async () => null, quotedAs))
+			await dom.cliquer(radio(zone, 'testimonial'))
+			expect([...zone.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.target, a.rel])).toEqual([
+				[href, '_blank', 'noopener'],
+			])
+		}
 	})
 
 	test('sans prénom ou sans ville : pas de case, une phrase et le lien vers le bon bloc', async () => {
@@ -250,11 +340,13 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		await dom.cliquer(dom.bouton('Envoyer un autre message'))
 		expect(dom.champ('Ton message').value).toBe('')
 		expect(radio(zone, 'testimonial').checked).toBe(false)
+		// The button is gone: the focus is on the first choice, not lost on the page.
+		expect(dom.w.document.activeElement).toBe(radio(zone, 'idea'))
 	})
 
 	test('les trois confirmations', () => {
 		expect(sentText({ kind: 'problem', quotedAs: null })).toBe(
-			'Merci, ton message est bien arrivé. L’équipe va le lire.'
+			'Merci, ton message est bien arrivé. L’équipe va le lire. Si My Makeup t’aide, tu peux aussi nous laisser un témoignage.'
 		)
 		expect(sentText({ kind: 'testimonial', quotedAs: 'Léa, Annecy' })).toBe(
 			'Merci pour ton témoignage ! Nous pourrons le citer, signé « Léa, Annecy ».'

@@ -94,12 +94,18 @@ export async function saveFeedback({
 	const checked = checkFeedback(values)
 	if (!checked.ok) return { values, errors: checked.errors }
 
+	// The box counts for a testimonial only, and only under a whole signature, computed here: the one the page sends is
+	// compared and never stored. Her profile may have changed since she read it: the consent is then asked again.
+	const signature = signatureOf(profile)
+	const current = signature.complete ? signature.quotedAs : ''
+	const consents = checked.kind === 'testimonial' && values.consent
+	if (consents && values.signature !== current)
+		return { values: { ...values, consent: false }, failure: FEEDBACK_MESSAGES.signatureChanged }
+	const quotedAs = consents && current !== '' ? current : null
+
 	const key = String(artist.id)
 	if (!rateLimit.prendre(key).autorise) return { values, failure: FEEDBACK_MESSAGES.throttled }
 
-	// The box counts for a testimonial only, and only under a whole signature, computed here and never sent by the page.
-	const signature = signatureOf(profile)
-	const quotedAs = checked.kind === 'testimonial' && values.consent && signature.complete ? signature.quotedAs : null
 	let id: number
 	try {
 		;({ id } = await payload.create({

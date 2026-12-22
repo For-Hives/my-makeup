@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { FeedbackForm } from '@/components/dashboard/FeedbackForm'
 import { CARD, SECONDARY, TITLE } from '@/components/dashboard/overview/card'
+import { RefreshOnReturn } from '@/components/dashboard/RefreshOnReturn'
 import { TestimonialConsent } from '@/components/dashboard/TestimonialConsent'
 import { body, display } from '@/components/direct-edit/fonts'
 import { signInUrl } from '@/lib/auth/return-to'
@@ -9,7 +10,7 @@ import { requireArtist } from '@/lib/auth/session'
 import { editBlockHref } from '@/lib/dashboard/edit-blocks'
 import { artistProfile } from '@/lib/dashboard/my-profile'
 import { requestUser } from '@/lib/dashboard/request'
-import { FEEDBACK_PATH } from '@/lib/feedback/feedback'
+import { FEEDBACK_PATH, quoteHint } from '@/lib/feedback/feedback'
 import { readMyTestimonials } from '@/lib/feedback/save'
 import { signatureOf } from '@/lib/feedback/signature'
 import { sendMyFeedback, withdrawMyConsent } from './actions'
@@ -32,6 +33,7 @@ export default async function FeedbackPage() {
 	const signature = signatureOf(await artistProfile(context.payload, context.utilisateur))
 	const testimonials = await readMyTestimonials(context.payload, context.utilisateur.id)
 	const withdrawals = testimonials.filter(({ withdrawn }) => withdrawn).length
+	const hint = quoteHint(testimonials, signature.complete)
 
 	return (
 		<main
@@ -46,6 +48,7 @@ export default async function FeedbackPage() {
 					</p>
 				</header>
 				<section aria-label="Écrire à l’équipe" className={CARD}>
+					{signature.complete ? null : <RefreshOnReturn />}
 					<FeedbackForm
 						send={sendMyFeedback}
 						quotedAs={signature.complete ? signature.quotedAs : null}
@@ -66,9 +69,7 @@ export default async function FeedbackPage() {
 								</li>
 							))}
 						</ul>
-						{withdrawals > 0 ? (
-							<p className={`mt-4 text-sm ${SECONDARY}`}>Tu as changé d’avis ? Envoie un nouveau témoignage.</p>
-						) : null}
+						{hint === null ? null : <p className={`mt-4 text-sm ${SECONDARY}`}>{hint}</p>}
 					</section>
 				) : null}
 			</div>

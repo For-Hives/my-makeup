@@ -66,6 +66,7 @@ export default async function ProfilePage() {
 	// Her SIRET and where its check stands: for her eyes only (issue 1004).
 	const activity = activityView(profile.siret, await readCheck(context.payload, profile.id))
 	const available = isAvailable(profile.available)
+	const invited = pageIsOnline(progress) && inviteIsOpen(context.utilisateur)
 
 	return (
 		<main
@@ -79,9 +80,6 @@ export default async function ProfilePage() {
 				/>
 				<OverviewStatus progress={progress} resume={saveMyAvailability} />
 				{pageIsOnline(progress) && profile.slug ? <PageOnline adresse={publicAddress(profile.slug)} /> : null}
-				{pageIsOnline(progress) && inviteIsOpen(context.utilisateur) ? (
-					<FeedbackInvite close={closeMyFeedbackInvite} />
-				) : null}
 				<section
 					aria-label="Ma disponibilité"
 					data-testid="carte-disponibilite"
@@ -95,12 +93,13 @@ export default async function ProfilePage() {
 					<AvailabilitySwitch disponible={available} envoyer={saveMyAvailability} />
 				</section>
 				{showQuotes ? <QuoteRequests quotes={myQuotes} mark={markMyQuoteRequest} /> : null}
+				{invited ? <FeedbackInvite close={closeMyFeedbackInvite} /> : null}
 				<ActivitySummary view={activity} />
 				<section aria-labelledby="mon-compte" data-testid="mon-compte" className="mt-2 flex flex-col gap-5">
 					<h2 id="mon-compte" className={`${TITLE} px-1`}>
 						Mon compte
 					</h2>
-					<FeedbackAccountCard />
+					{invited ? null : <FeedbackAccountCard />}
 					<SignOutCard />
 					<PasswordChange
 						mode={await readPasswordChangeMode(context.payload, artist.id)}

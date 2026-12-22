@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import type { Payload } from 'payload'
 import { deleteAccountAndDependents } from '@/lib/account/deletion'
 import { createRateLimit, type RateLimit } from '@/lib/auth/rate-limit'
 import type { EmailToSend } from '@/lib/emails/send'
+import { serverEnv } from '@/lib/env'
 import { FEEDBACK_MESSAGES } from '@/lib/feedback/feedback'
 import {
 	closeFeedbackInvite,
@@ -11,6 +12,8 @@ import {
 	saveFeedback,
 	withdrawConsent,
 } from '@/lib/feedback/save'
+import { purgeOrphanFeedback } from '@/lib/tasks/artist-feedback'
+import { DAILY_TASKS, runDailyTasks } from '@/lib/tasks/daily'
 import { createAccount } from '../support/account-factory'
 import { emptyBase, testPayload } from '../support/payload-test'
 import { callRest } from '../support/rest'
@@ -26,6 +29,8 @@ afterEach(emptyBase)
 
 const PROFILE = { firstName: 'Léa', city: { name: 'Annecy' } }
 const TESTIMONIAL = { kind: 'testimonial', message: 'Je reçois plus de demandes depuis que j’ai ma page.' }
+/** The same with the box ticked, next to the signature the page showed her. */
+const CONSENTED = { ...TESTIMONIAL, consent: 'on', signature: 'Léa, Annecy' }
 
 /** Mails and log lines of one call, kept in memory. */
 function teamMail(send?: () => Promise<undefined>) {
@@ -108,7 +113,7 @@ describe('envoyer un avis', () => {
 		expect((await send(payload, account, TESTIMONIAL)).result).toEqual({
 			sent: { kind: 'testimonial', quotedAs: null },
 		})
-		const consented = await send(payload, account, { ...TESTIMONIAL, consent: 'on' })
+		const consented = await send(payload, account, CONSENTED)
 		expect(consented.result).toEqual({ sent: { kind: 'testimonial', quotedAs: 'Léa, Annecy' } })
 		const [without, given] = await rows(payload)
 		expect(without?.consentAt).toBeFalsy()
@@ -124,6 +129,24 @@ describe('envoyer un avis', () => {
 		const { result } = await send(payload, await artist(), { ...TESTIMONIAL, consent: 'on' }, { profile: null })
 		expect(result).toEqual({ sent: { kind: 'testimonial', quotedAs: null } })
 		expect((await rows(payload))[0]?.consentAt).toBeFalsy()
+	})
+
+	test('un profil changé depuis l’affichage : l’accord est redemandé, rien n’est écrit, aucune place n’est prise', async () => {
+		const payload = await testPayload()
+		const account = await artist()
+		const rateLimit = createRateLimit({ nom: `avis-${crypto.randomUUID()}`, limite: 1, fenetreMs: 60_000 })
+		for (const profile of [{ ...PROFILE, city: { name: 'Nantes' } }, null]) {
+			const { result, mails } = await send(payload, account, CONSENTED, { profile, rateLimit })
+			expect(result).toEqual({
+				values: { kind: 'testimonial', message: TESTIMONIAL.message, consent: false, signature: 'Léa, Annecy' },
+				failure: FEEDBACK_MESSAGES.signatureChanged,
+			})
+			expect(mails).toEqual([])
+		}
+		expect(await rows(payload)).toEqual([])
+		// Without the box, the signature she read binds nobody.
+		const { result } = await send(payload, account, { ...CONSENTED, consent: undefined }, { profile: null, rateLimit })
+		expect(result).toEqual({ sent: { kind: 'testimonial', quotedAs: null } })
 	})
 
 	test('un refus n’écrit rien, ne prévient personne et laisse l’invitation ouverte', async () => {
@@ -200,7 +223,7 @@ describe('retirer son accord', () => {
 	async function consented() {
 		const payload = await testPayload()
 		const account = await artist()
-		await send(payload, account, { ...TESTIMONIAL, consent: 'on' })
+		await send(payload, account, CONSENTED)
 		const [row] = await rows(payload)
 		if (!row) throw new Error('pas de témoignage')
 		return { payload, account, id: row.id }
@@ -251,7 +274,7 @@ describe('ce qui sort, et ce qui part avec le compte', () => {
 	test('ni un visiteur ni une maquilleuse ne lit un avis par l’API, le sien compris', async () => {
 		const payload = await testPayload()
 		const account = await createAccount('maquilleuse-sans-profil')
-		await send(payload, { id: Number(account.id) }, { ...TESTIMONIAL, consent: 'on' })
+		await send(payload, { id: Number(account.id) }, CONSENTED)
 		const [row] = await rows(payload)
 		for (const headers of [{}, account.session.enTetes])
 			for (const path of ['/api/artist-feedback', `/api/artist-feedback/${row?.id}`]) {
@@ -264,10 +287,72 @@ describe('ce qui sort, et ce qui part avec le compte', () => {
 	test('supprimer le compte, même sans profil, supprime ses avis et laisse ceux des autres', async () => {
 		const payload = await testPayload()
 		const [leaving, staying] = [await artist(), await artist()]
-		await send(payload, leaving, { ...TESTIMONIAL, consent: 'on' })
+		await send(payload, leaving, CONSENTED)
 		await send(payload, leaving, { kind: 'idea', message: 'Une idée assez longue.' })
 		await send(payload, staying, TESTIMONIAL)
 		expect(await deleteAccountAndDependents(payload, leaving.id)).toMatchObject({ supprime: true })
+		expect((await rows(payload)).map(({ pro }) => pro)).toEqual([staying.id])
+	})
+
+	test('un compte supprimé avec un témoignage encore citable : l’équipe en reçoit le numéro seul, une fois', async () => {
+		const payload = await testPayload()
+		const relay = spyOn(payload, 'sendEmail').mockResolvedValue(undefined)
+		const [leaving, silent] = [await artist(), await artist()]
+		await send(payload, leaving, CONSENTED)
+		await send(payload, leaving, CONSENTED)
+		await send(payload, leaving, TESTIMONIAL)
+		await send(payload, silent, TESTIMONIAL)
+		const [withdrawn, quotable] = (await rows(payload)).map(({ id }) => id)
+		await withdrawConsent(payload, leaving.id, String(withdrawn), teamMail().mail)
+		try {
+			// Twice at the same time, as a double press: one deletion, one mail.
+			await Promise.all([
+				deleteAccountAndDependents(payload, leaving.id),
+				deleteAccountAndDependents(payload, leaving.id),
+			])
+			await deleteAccountAndDependents(payload, silent.id)
+			await Bun.sleep(50)
+			expect(relay).toHaveBeenCalledTimes(1)
+			const mail = relay.mock.calls[0]?.[0] as { to: string; subject: string; text: string; html: string }
+			expect(mail).toMatchObject({ to: serverEnv().contactTo, subject: 'Témoignage supprimé avec un compte' })
+			expect(mail.text).toContain(`son témoignage n° ${quotable}, qui pouvait être cité`)
+			expect(`${mail.text} ${mail.html}`).not.toMatch(/Léa|demandes|artist-feedback/)
+		} finally {
+			relay.mockRestore()
+		}
+	})
+
+	test('un relais en panne ne fait pas échouer la suppression, et le journal garde le numéro', async () => {
+		const payload = await testPayload()
+		const account = await artist()
+		await send(payload, account, CONSENTED)
+		const [row] = await rows(payload)
+		const relay = spyOn(payload, 'sendEmail').mockRejectedValue(new Error('relais en panne'))
+		const log = spyOn(payload.logger, 'error').mockImplementation(() => undefined)
+		try {
+			expect(await deleteAccountAndDependents(payload, account.id)).toMatchObject({ supprime: true })
+			await Bun.sleep(50)
+			expect(JSON.stringify(log.mock.calls)).toContain(`à retirer : n° ${row?.id}.`)
+		} finally {
+			relay.mockRestore()
+			log.mockRestore()
+		}
+		expect(await rows(payload)).toEqual([])
+	})
+
+	test('un avis resté sans compte part avec les tâches du jour, les autres restent', async () => {
+		const payload = await testPayload()
+		const [gone, staying] = [await artist(), await artist()]
+		await send(payload, gone, CONSENTED)
+		await send(payload, staying, CONSENTED)
+		// Another way than the deletion of an account: the database empties the link.
+		await payload.delete({ collection: 'pros', id: gone.id })
+		expect((await rows(payload)).map(({ pro }) => pro ?? null)).toEqual([null, staying.id])
+		expect(DAILY_TASKS).toContain(purgeOrphanFeedback)
+		for (const removed of [1, 0])
+			expect(await runDailyTasks(payload, new Date(), [purgeOrphanFeedback])).toEqual([
+				{ nom: 'purge-avis-sans-compte', supprimes: removed },
+			])
 		expect((await rows(payload)).map(({ pro }) => pro)).toEqual([staying.id])
 	})
 })

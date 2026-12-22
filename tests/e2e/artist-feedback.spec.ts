@@ -1,4 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
+import { MESSAGE_SESSION } from '../../src/lib/dashboard/result'
+import { FEEDBACK_MESSAGES } from '../../src/lib/feedback/feedback'
 import { createAccount } from '../support/account-factory'
 import { violationsSevere } from '../support/axe'
 import { mailReceived } from '../support/mailpit'
@@ -56,13 +58,29 @@ async function artist(online: boolean) {
 	return account
 }
 
+/** Changes her profile behind the open page, as another tab would. */
+async function changeProfile(account: number | string, data: Record<string, unknown>) {
+	const payload = await testPayload()
+	const { docs } = await payload.find({ collection: 'profiles', depth: 0, where: { pro: { equals: account } } })
+	await payload.update({ collection: 'profiles', id: docs[0]?.id as number, data })
+}
+
+const feedbackOf = async (account: number | string) =>
+	(await (await testPayload()).find({ collection: 'artist-feedback', depth: 0, where: { pro: { equals: account } } }))
+		.docs
+
 const shoot = async (page: Page, name: string) => {
 	// The header sticks to the top of the window: from the top of the page, a full capture shows it once, in its place.
 	await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+	// Without motion, a card below the fold is there at once: a full capture does not scroll to make it appear.
+	await page.emulateMedia({ reducedMotion: 'reduce' })
 	const file = `avis-${name}-${page.viewportSize()?.width}.png`
-	await page.screenshot({ path: test.info().outputPath(file), fullPage: true })
-	if (process.env.SCREENSHOT_DIR)
-		await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${file}`, fullPage: true })
+	const { SCREENSHOT_DIR } = process.env
+	await page.screenshot({
+		path: SCREENSHOT_DIR ? `${SCREENSHOT_DIR}/${file}` : test.info().outputPath(file),
+		fullPage: true,
+	})
+	await page.emulateMedia({ reducedMotion: null })
 }
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
@@ -102,6 +120,8 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(invite).toBeVisible()
 		for (const target of [invite.getByRole('link'), invite.getByRole('button')])
 			expect((await target.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+		// One way to the page at a time: the card of the account waits until the invitation is closed.
+		await expect(page.getByTestId('mes-avis')).toHaveCount(0)
 		expect(await violationsSevere(page)).toEqual([])
 		await shoot(page, 'espace')
 
@@ -163,7 +183,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toBeVisible()
 		await expect(invite).toHaveCount(0)
-		await page.getByTestId('mes-avis').getByRole('link', { name: 'Ouvrir mes avis' }).click()
+		await page.getByTestId('mes-avis').getByRole('link', { name: 'Écrire à l’équipe' }).click()
 		await expect(page).toHaveURL(/\/auth\/profil\/avis$/)
 	})
 
@@ -199,6 +219,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toHaveAttribute('data-statut', 'draft')
 		await expect(page.getByTestId('invitation-avis')).toHaveCount(0)
+		await shoot(page, 'espace-brouillon')
 		await page.getByTestId('mes-avis').getByRole('link').click()
 		// An empty send says what is missing, under each field.
 		await page.getByRole('button', { name: 'Envoyer' }).click()
@@ -217,6 +238,151 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.getByRole('button', { name: 'Envoyer' }).click()
 		await expect(page.getByTestId('avis-envoye')).toHaveText('Merci pour ton témoignage ! Seule l’équipe le lira.')
 		await expect(page.getByTestId('accord')).toHaveText('Seule l’équipe le lit.')
+	})
+
+	test('elle écrit, complète son profil dans un autre onglet et revient : son texte est là, et la case est apparue', async ({
+		context,
+		page,
+	}) => {
+		const account = await artist(false)
+		await context.addCookies(account.session.cookies)
+		await page.goto('/auth/profil/avis')
+		await choose(page, 'Un témoignage')
+		await page.getByLabel('Ton message').fill(TESTIMONIAL)
+		const opened = context.waitForEvent('page')
+		await page.getByRole('link', { name: 'Compléter mon profil' }).click()
+		const other = await opened
+		await expect(other).toHaveURL(/\/auth\/apercu-profil\?mode=edition#bloc-/)
+		await changeProfile(account.id, { firstName: 'Léa', city: { name: 'Annecy', inseeCode: '74010' } })
+		await other.close()
+		// A tab driven by a test never counts as hidden, so the event of a real return is sent by hand.
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+		await expect(page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ })).not.toBeChecked()
+		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
+
+		const policy = context.waitForEvent('page')
+		await page.getByTestId('accord-citation').getByRole('link', { name: 'Politique de confidentialité' }).click()
+		await expect(await policy).toHaveURL(/\/politique-de-confidentialite$/)
+		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
+
+		// Sent without the box: her space says how to allow it afterwards.
+		await page.getByRole('button', { name: 'Envoyer' }).click()
+		await expect(page.getByTestId('mes-temoignages')).toContainText('envoie-le à nouveau en cochant la case')
+		await shoot(page, 'sans-accord')
+	})
+
+	test('sa ville change entre l’affichage et l’envoi : l’accord est redemandé sous la nouvelle signature', async ({
+		context,
+		page,
+	}) => {
+		const account = await artist(true)
+		await context.addCookies(account.session.cookies)
+		await page.goto('/auth/profil/avis')
+		await choose(page, 'Un témoignage')
+		await page.getByLabel('Ton message').fill(TESTIMONIAL)
+		await page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ }).check()
+		await changeProfile(account.id, { city: { name: 'Nantes', inseeCode: '44109' } })
+		await page.getByRole('button', { name: 'Envoyer' }).click()
+		await expect(page.getByTestId('erreur-avis')).toHaveText(FEEDBACK_MESSAGES.signatureChanged)
+		const consent = page.getByRole('checkbox', { name: /signé « Léa, Nantes »/ })
+		await expect(consent).not.toBeChecked()
+		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
+		expect(await feedbackOf(account.id)).toEqual([])
+		await shoot(page, 'signature-changee')
+		await consent.check()
+		await page.getByRole('button', { name: 'Envoyer' }).click()
+		await expect(page.getByTestId('avis-envoye')).toContainText('signé « Léa, Nantes »')
+	})
+
+	test('session perdue pendant qu’elle écrit : c’est dit, son texte reste, rien n’est enregistré', async ({
+		context,
+		page,
+	}) => {
+		const account = await artist(false)
+		await context.addCookies(account.session.cookies)
+		await page.goto('/auth/profil/avis')
+		await choose(page, 'Une idée')
+		await page.getByLabel('Ton message').fill('Une idée écrite trop longtemps.')
+		await context.clearCookies()
+		await page.getByRole('button', { name: 'Envoyer' }).click()
+		await expect(page.getByTestId('erreur-avis')).toHaveText(MESSAGE_SESSION)
+		await expect(page.getByLabel('Ton message')).toHaveValue('Une idée écrite trop longtemps.')
+		expect(await feedbackOf(account.id)).toEqual([])
+	})
+
+	test('les trois gestes refusent une requête sans session, d’un admin ou d’une autre origine', async ({
+		baseURL,
+		context,
+		page,
+		playwright,
+	}) => {
+		const account = await artist(true)
+		const admin = await createAccount('admin')
+		await context.addCookies(account.session.cookies)
+		const payload = await testPayload()
+		const { id } = await payload.create({
+			collection: 'artist-feedback',
+			data: {
+				pro: Number(account.id),
+				kind: 'testimonial',
+				message: TESTIMONIAL,
+				quotedAs: 'Léa, Annecy',
+				consentAt: new Date().toISOString(),
+			},
+		})
+		/** What each gesture leaves in the base: the invitation closed, the number of rows, the consent taken back. */
+		const state = async () => ({
+			closed: Boolean(
+				(await payload.findByID({ collection: 'pros', id: account.id, depth: 0 })).feedbackInviteClosedAt
+			),
+			rows: (await feedbackOf(account.id)).length,
+			withdrawn: Boolean((await payload.findByID({ collection: 'artist-feedback', id, depth: 0 })).withdrawnAt),
+		})
+
+		/** What the browser sends for a gesture, stopped on its way so that nothing is done yet. */
+		const intercept = async (path: string, act: () => Promise<void>) => {
+			await page.goto(path)
+			await page.route(`**${path}`, route => (route.request().method() === 'POST' ? route.abort() : route.continue()))
+			const upload = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === path)
+			await act()
+			const sent = await upload
+			const { origin: _origin, cookie: _cookie, ...headers } = await sent.allHeaders()
+			await page.unroute(`**${path}`)
+			return { path, headers, data: sent.postDataBuffer() ?? Buffer.alloc(0) }
+		}
+		const gestures = [
+			await intercept('/auth/profil', () => page.getByRole('button', { name: 'Non merci' }).click()),
+			await intercept('/auth/profil/avis', async () => {
+				await choose(page, 'Une idée')
+				await page.getByLabel('Ton message').fill('Une idée rejouée par une autre.')
+				await page.getByRole('button', { name: 'Envoyer' }).click()
+			}),
+			await intercept('/auth/profil/avis', () => page.getByRole('button', { name: 'Retirer mon accord' }).click()),
+		]
+		const replay = async (extra: Record<string, string>) => {
+			const client = await playwright.request.newContext({ baseURL: baseURL ?? '' })
+			try {
+				for (const { path, headers, data } of gestures)
+					await client.post(path, { headers: { ...headers, ...extra }, data, maxRedirects: 0 })
+			} finally {
+				await client.dispose()
+			}
+		}
+		const [own, theirs] = [account.session.enTetes.Cookie as string, admin.session.enTetes.Cookie as string]
+		const site = baseURL ?? ''
+		const before = { closed: false, rows: 1, withdrawn: false }
+		await replay({ origin: site })
+		expect(await state(), 'sans session').toEqual(before)
+		await replay({ origin: site, cookie: theirs })
+		expect(await state(), 'session d’un admin').toEqual(before)
+		await replay({ origin: 'https://evil.example', cookie: own })
+		expect(await state(), 'autre origine').toEqual(before)
+		// The proxy header makes Next itself take the origin for the site's: what refuses is then the application.
+		await replay({ origin: 'https://evil.example', 'x-forwarded-host': 'evil.example', cookie: own })
+		expect(await state(), 'autre origine, hôte annoncé').toEqual(before)
+		// The control: the very same requests, from the site and with her session, do the three things.
+		await replay({ origin: site, cookie: own })
+		expect(await state()).toEqual({ closed: true, rows: 2, withdrawn: true })
 	})
 
 	test('sans session, la page mène à la connexion et y revient', async ({ page }) => {

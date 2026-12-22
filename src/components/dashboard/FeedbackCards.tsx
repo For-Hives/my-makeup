@@ -6,7 +6,7 @@ import { CARD, SECONDARY, TITLE } from './overview/card'
 const LINK = pillClassName({ size: 'sm' })
 
 /**
- * The invitation to tell the team what she thinks, under « Ta page est en ligne ! ». Shown once in a life: « Non merci »
+ * The invitation to tell the team what she thinks, once her page is online. Shown once in a life: « Non merci »
  * or a first message closes it for good, on every device. A plain form, so that it closes without JavaScript.
  */
 export function FeedbackInvite({ close }: { close: () => Promise<void> }) {
@@ -35,18 +35,22 @@ export function FeedbackInvite({ close }: { close: () => Promise<void> }) {
 	)
 }
 
-/** The way that stays, in « Mon compte », whatever became of the invitation: a consent must always be taken back somewhere. */
+/**
+ * The way that stays, in « Mon compte », once the invitation is closed and while there is none: a consent must always be
+ * taken back somewhere. The two cards lead to the same page, so they are never shown together.
+ */
 export function FeedbackAccountCard() {
 	return (
 		<section aria-labelledby="mes-avis" data-testid="mes-avis" className={CARD}>
 			<h2 id="mes-avis" className={TITLE}>
-				Mes avis sur My Makeup
+				Donner mon avis
 			</h2>
 			<p className={`mt-2 ${SECONDARY}`}>
-				Propose une idée, signale un problème, ou gère l’accord donné pour un témoignage.
+				Propose une idée, signale un problème ou laisse un témoignage. Tu peux aussi y revoir tes témoignages et retirer
+				ton accord.
 			</p>
 			<a href={FEEDBACK_PATH} className={`${LINK} mt-4`}>
-				Ouvrir mes avis
+				Écrire à l’équipe
 			</a>
 		</section>
 	)

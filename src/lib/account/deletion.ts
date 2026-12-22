@@ -11,6 +11,11 @@ import { QUOTE_REQUESTS_COLLECTION } from '../../collections/QuoteRequests'
 import { REMINDER_STATES_COLLECTION } from '../../collections/ReminderStates'
 // Relative import on purpose: the bin is the one in the collections, and this file may be loaded outside of Next.
 import { heldTrash } from '../../collections/trash'
+import { quotableDeletedEmail } from '../emails/feedback'
+import { composerEmail } from '../emails/layout'
+import { NO_RELAY, payloadSendEmail } from '../emails/send'
+import { SITE_ORIGIN, serverEnv } from '../env'
+import { isQuotable } from '../feedback/feedback'
 import { PROFILE_VIEWS_COLLECTION } from '../views/profile-views'
 
 /**
@@ -27,6 +32,9 @@ import { PROFILE_VIEWS_COLLECTION } from '../views/profile-views'
  * Only then do the objects move to the bin, and only then does the transaction commit. When the
  * storage fails, what had moved is put back, the transaction is rolled back, and the error
  * (503 in French) goes up: every document and every object is as it was (I38).
+ *
+ * Once it is committed, and only then, the team is told the numbers of the testimonials that could still be quoted: the
+ * rows are gone, and only the team can take down a quotation already published.
  *
  * Without the outer transaction each deletion would commit on its own, and a storage failure on
  * the account step would leave the profile already gone. The profile goes first: the account
@@ -85,11 +93,30 @@ async function rememberDeletion(payload: Payload, strapiId: number, req: Payload
 		})
 }
 
+/**
+ * Tells the team which quotable testimonials went with an account. Never rejects: the account is already gone, and a mail
+ * that fails must not say otherwise. The log then holds the numbers, the only trace left of them.
+ */
+async function tellTeam(payload: Payload, ids: readonly number[]): Promise<void> {
+	try {
+		const env = serverEnv()
+		const mail = { a: env.contactTo, ...composerEmail(quotableDeletedEmail(ids), SITE_ORIGIN) }
+		if ((await payloadSendEmail(payload, env)(mail)) !== NO_RELAY) return
+	} catch {
+		// The door has already written the kind of failure (src/lib/emails/send.ts).
+	}
+	payload.logger.error({
+		msg: `L’email sur les témoignages supprimés avec un compte n’est pas parti. S’ils sont cités, à retirer : n° ${ids.join(', ')}.`,
+	})
+}
+
 async function remove(payload: Payload, id: number | string): Promise<DeletionSummary> {
 	const req = await createLocalReq({}, payload)
 	const owner = await initTransaction(req)
+	let quotable: number[] = []
+	let summary: DeletionSummary
 	try {
-		const summary = await heldTrash(req, `account ${id}`, async (): Promise<DeletionSummary> => {
+		summary = await heldTrash(req, `account ${id}`, async (): Promise<DeletionSummary> => {
 			const account = await payload.findByID({
 				collection: 'pros',
 				depth: 0,
@@ -139,13 +166,14 @@ async function remove(payload: Payload, id: number | string): Promise<DeletionSu
 			}
 			// What she wrote to the team goes with her account, testimonials included. Before the account: the database would
 			// empty the link, and nothing would find the rows again. Outside of the loop: an account may have no profile.
-			await payload.delete({
+			const feedback = await payload.delete({
 				collection: ARTIST_FEEDBACK_COLLECTION,
 				depth: 0,
 				overrideAccess: true,
 				req,
 				where: { pro: { equals: id } },
 			})
+			quotable = feedback.docs.filter(isQuotable).map(row => row.id)
 			await payload.delete({ collection: 'pros', depth: 0, id, overrideAccess: true, req })
 			// She came from the old site, which the import still reads: her identifier is kept so that a
 			// rerun never brings her back. Same transaction: both happen or neither.
@@ -153,11 +181,12 @@ async function remove(payload: Payload, id: number | string): Promise<DeletionSu
 			return { supprime: true, profils: docs.length }
 		})
 		if (owner) await commitTransaction(req)
-		return summary
 	} catch (error) {
 		if (owner) await killTransaction(req)
 		throw error
 	}
+	if (quotable.length > 0) void tellTeam(payload, quotable)
+	return summary
 }
 
 /** Deletes the account and all that hangs on it (see the top of this file). Throws when it could not: nothing was changed. */
