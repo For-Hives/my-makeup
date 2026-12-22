@@ -71,14 +71,14 @@ const TESTIMONIAL = 'Grâce à ma page, deux mariées m’ont écrit ce mois-ci.
 
 /** The subjects of the mails the team received about this row, the oldest first. None may hold her words or her name. */
 async function teamMails(id: number): Promise<string[]> {
-	const about = (await mailReceived('contact@example.test')).filter(({ texte }) =>
-		new RegExp(`/admin/collections/artist-feedback/${id}\\b`).test(texte)
-	)
-	for (const { html, sujet, texte } of about) {
-		expect(`${sujet} ${texte} ${html}`).not.toContain('deux mariées')
-		expect(`${sujet} ${texte} ${html}`).not.toContain('Léa')
+	const sheet = new RegExp(`/admin/collections/artist-feedback/${id}\\b`)
+	const about = (await mailReceived('contact@example.test')).filter(mail => sheet.test(mail.texte))
+	for (const mail of about) {
+		const whole = `${mail.sujet} ${mail.texte} ${mail.html}`
+		expect(whole).not.toContain('deux mariées')
+		expect(whole).not.toContain('Léa')
 	}
-	return about.map(({ sujet }) => sujet).reverse()
+	return about.map(mail => mail.sujet).reverse()
 }
 
 /** Whether the sticky header covers this element: what a click in its middle would meet. */
@@ -149,13 +149,15 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		// Nothing on the page still says that it may be quoted.
 		await expect(page.getByTestId('avis-envoye')).toHaveCount(0)
 		await expect(testimonial.getByRole('button')).toHaveCount(0)
-		expect(await violationsSevere(page)).toEqual([])
 		await shoot(page, 'retire')
 		await expect
 			.poll(() => teamMails(id))
 			.toEqual(['Nouvel avis d’une maquilleuse : un témoignage', 'Accord retiré pour un témoignage'])
 		await page.reload()
 		await expect(testimonial.getByTestId('accord')).toContainText('Accord retiré le')
+		// Read on the page loaded again: right after an action, Next takes the title of the document away and puts it back.
+		await expect(page).toHaveTitle(/Ton avis sur My Makeup/)
+		expect(await violationsSevere(page)).toEqual([])
 
 		// The first message closed the invitation; the card of her account stays, and leads here.
 		await page.goto('/auth/profil')
