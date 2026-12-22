@@ -1,6 +1,7 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { createAccount } from '../support/account-factory'
 import { violationsSevere } from '../support/axe'
+import { mailReceived } from '../support/mailpit'
 import { testPayload } from '../support/payload-test'
 import { fileForPayload } from '../support/photos'
 
@@ -66,6 +67,20 @@ const shoot = async (page: Page, name: string) => {
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
+const TESTIMONIAL = 'Grâce à ma page, deux mariées m’ont écrit ce mois-ci.'
+
+/** The subjects of the mails the team received about this row, the oldest first. None may hold her words or her name. */
+async function teamMails(id: number): Promise<string[]> {
+	const about = (await mailReceived('contact@example.test')).filter(({ texte }) =>
+		new RegExp(`/admin/collections/artist-feedback/${id}\\b`).test(texte)
+	)
+	for (const { html, sujet, texte } of about) {
+		expect(`${sujet} ${texte} ${html}`).not.toContain('deux mariées')
+		expect(`${sujet} ${texte} ${html}`).not.toContain('Léa')
+	}
+	return about.map(({ sujet }) => sujet).reverse()
+}
+
 /** Whether the sticky header covers this element: what a click in its middle would meet. */
 const behindHeader = (page: Page, testId: string) =>
 	page.getByTestId(testId).evaluate(node => {
@@ -104,7 +119,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await choose(page, 'Un témoignage')
 		const consent = page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ })
 		await expect(consent).not.toBeChecked()
-		await page.getByLabel('Ton message').fill('Grâce à ma page, deux mariées m’ont écrit ce mois-ci.')
+		await page.getByLabel('Ton message').fill(TESTIMONIAL)
 		await consent.check()
 		expect(await violationsSevere(page)).toEqual([])
 		expect(await noSideScroll(page)).toBe(true)
@@ -120,6 +135,13 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(testimonial).toHaveCount(1)
 		await expect(testimonial.getByTestId('accord')).toContainText('Tu nous autorises à le citer, signé « Léa, Annecy »')
 		await shoot(page, 'envoye')
+		const { docs } = await (await testPayload()).find({
+			collection: 'artist-feedback',
+			depth: 0,
+			where: { pro: { equals: account.id } },
+		})
+		const id = docs[0]?.id as number
+		await expect.poll(() => teamMails(id)).toEqual(['Nouvel avis d’une maquilleuse : un témoignage'])
 
 		await testimonial.getByRole('button', { name: 'Retirer mon accord' }).click()
 		await expect(testimonial.getByTestId('accord')).toContainText('Nous ne citerons plus ce témoignage.')
@@ -129,6 +151,9 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(testimonial.getByRole('button')).toHaveCount(0)
 		expect(await violationsSevere(page)).toEqual([])
 		await shoot(page, 'retire')
+		await expect
+			.poll(() => teamMails(id))
+			.toEqual(['Nouvel avis d’une maquilleuse : un témoignage', 'Accord retiré pour un témoignage'])
 		await page.reload()
 		await expect(testimonial.getByTestId('accord')).toContainText('Accord retiré le')
 
