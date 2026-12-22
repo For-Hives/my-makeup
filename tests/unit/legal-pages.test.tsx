@@ -34,6 +34,7 @@ const PAGES = [
 // the paragraph on the counter of views (ticket 1001, register `espace-vues-de-la-page`),
 // the paragraph on the moderation journal, kept 60 months (issue 1005, register `moderation-motif-et-journal`),
 // the section on the SIRET and the activity check, with one sentence of the terms (issue 1004, register `badge-activite-verifiee`),
+// the section on what the makeup artists write to the team (register `avis-des-maquilleuses`),
 // one sentence on the same journal for « Vérifiée » (issue 1066, register `accueil-refonte`),
 // and the rule of conduct on automated collection, narrowed to the contact details because every robot is allowed (issue 1014, register `cgu-collecte-automatisee`).
 const ONLINE: Record<string, { lignes: number; sha: string }> = JSON.parse(
@@ -99,6 +100,16 @@ describe('le texte des trois pages', () => {
 		// A personal datum for a sole trader, and no automatic decision about her.
 		expect(text).toContain('entrepreneur individuel')
 		expect(text).toContain("Aucune décision à votre sujet n'est prise automatiquement.")
+	})
+
+	test('la politique dit ce que devient l’avis d’une maquilleuse, et l’accord séparé et retirable d’un témoignage', async () => {
+		const { default: Page } = await PAGES[2].module()
+		const text = pageText(renderToStaticMarkup(<Page />))
+		expect(text).toContain('Avis des maquilleuses')
+		expect(text).toContain('Seuls les administrateurs de My Makeup peuvent le lire.')
+		expect(text).toContain("que si vous l'avez autorisé en cochant une case séparée")
+		expect(text).toContain('Vous retirez cet accord à tout moment depuis votre espace')
+		expect(text).toContain('supprimer votre compte supprime vos avis de notre serveur')
 	})
 
 	test('issue 1004 : les CGU disent ce que le badge garantit et ce qu’il ne garantit pas', async () => {

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { AccountArrivalEvent } from '@/components/analytics/AccountFunnel'
 import { AccountDeletion } from '@/components/dashboard/AccountDeletion'
 import { AvailabilitySwitch } from '@/components/dashboard/AvailabilitySwitch'
+import { FeedbackAccountCard, FeedbackInvite } from '@/components/dashboard/FeedbackCards'
 import { ActivitySummary, SignOutCard } from '@/components/dashboard/overview/AccountSummary'
 import { CARD, SECONDARY, TITLE } from '@/components/dashboard/overview/card'
 import { OverviewHeader } from '@/components/dashboard/overview/OverviewHeader'
@@ -26,8 +27,10 @@ import { pageIsOnline, profileProgress } from '@/lib/dashboard/progress'
 import { publicAddress } from '@/lib/dashboard/public-address'
 import { requestUser } from '@/lib/dashboard/request'
 import { serverEnv } from '@/lib/env'
+import { inviteIsOpen } from '@/lib/feedback/feedback'
 import { readMyQuotes } from '@/lib/quote/dashboard'
 import { saveMyAvailability } from './actions'
+import { closeMyFeedbackInvite } from './avis/actions'
 import { deleteMyAccountAction } from './deletion-actions'
 import { changeMyPasswordAction, requestSetPasswordLinkAction } from './password-actions'
 import { markMyQuoteRequest } from './quote-actions'
@@ -76,6 +79,9 @@ export default async function ProfilePage() {
 				/>
 				<OverviewStatus progress={progress} resume={saveMyAvailability} />
 				{pageIsOnline(progress) && profile.slug ? <PageOnline adresse={publicAddress(profile.slug)} /> : null}
+				{pageIsOnline(progress) && inviteIsOpen(context.utilisateur) ? (
+					<FeedbackInvite close={closeMyFeedbackInvite} />
+				) : null}
 				<section
 					aria-label="Ma disponibilité"
 					data-testid="carte-disponibilite"
@@ -94,6 +100,7 @@ export default async function ProfilePage() {
 					<h2 id="mon-compte" className={`${TITLE} px-1`}>
 						Mon compte
 					</h2>
+					<FeedbackAccountCard />
 					<SignOutCard />
 					<PasswordChange
 						mode={await readPasswordChangeMode(context.payload, artist.id)}

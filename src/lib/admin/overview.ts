@@ -19,6 +19,8 @@ export interface Overview {
 		/** Profiles whose zone waits for a decision. */
 		readonly zonesToReview: number
 	}
+	/** What the makeup artists wrote to the team from their space: how many, never what. */
+	readonly feedback: number
 	/** The last contact messages: the number, the date, the state. Never the text or the sender. */
 	readonly lastMessages: readonly { readonly id: number; readonly date: string; readonly status: string }[]
 	/** The last lines of the moderation journal. */
@@ -43,6 +45,7 @@ export async function readOverview(payload: Payload, user: User): Promise<Overvi
 		failedMails,
 		newMessages,
 		zonesToReview,
+		feedback,
 		messages,
 		moderations,
 	] = await Promise.all([
@@ -72,6 +75,7 @@ export async function readOverview(payload: Payload, user: User): Promise<Overvi
 		payload
 			.count({ collection: 'profiles', where: { 'zoneReview.reason': { exists: true } }, overrideAccess: false, user })
 			.then(total),
+		payload.count({ collection: 'artist-feedback', overrideAccess: false, user }).then(total),
 		payload.find({
 			collection: 'contact-requests',
 			depth: 0,
@@ -94,6 +98,7 @@ export async function readOverview(payload: Payload, user: User): Promise<Overvi
 		profiles: { published, draft, hidden },
 		unconfirmedAccounts,
 		alerts: { failedMails, newMessages, zonesToReview },
+		feedback,
 		lastMessages: messages.docs.map(({ id, createdAt, status }) => ({ id, date: createdAt, status })),
 		lastModerations: moderations.docs.map(({ id, date, action, profile }) => ({ id, date, action, profile })),
 	}

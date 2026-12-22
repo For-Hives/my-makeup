@@ -8,6 +8,10 @@ describe('backTarget : où mène la flèche « Retour » de l’espace', () => {
 		expect(backTarget('/auth/apercu-profil/')).toBe('/auth/profil')
 	})
 
+	test('la page où elle écrit à l’équipe mène à l’espace', () => {
+		expect(backTarget('/auth/profil/avis')).toBe('/auth/profil')
+	})
+
 	test('l’espace lui-même n’a pas de flèche : elle mènerait à lui-même', () => {
 		expect(backTarget('/auth/profil')).toBeNull()
 	})

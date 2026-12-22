@@ -29,7 +29,7 @@ export default function PrivacyPolicyPage() {
 			description="Vos données, en clair."
 			titreDuTexte="Politique de confidentialité"
 		>
-			<p>{`Dernière mise à jour : octobre 2026.`}</p>
+			<p>{`Dernière mise à jour : décembre 2026.`}</p>
 			<p>
 				{`Cette page explique quelles données personnelles My-Makeup traite, pourquoi, combien de temps, avec quels prestataires, et comment exercer vos droits, conformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés.`}
 			</p>
@@ -91,6 +91,11 @@ export default function PrivacyPolicyPage() {
 			<h2>Demandes de devis</h2>
 			<p>
 				{`Données : prénom, adresse email, téléphone (facultatif), date et lieu de l'événement, type de prestation et message. La demande est enregistrée sur notre serveur, puis envoyée par email, via le service Resend, à la maquilleuse que vous avez choisie, à l'adresse de son compte, pour qu'elle vous réponde (exécution de votre demande, avec votre consentement, que vous donnez en cochant la case du formulaire). Un email de confirmation, qui ne reprend pas votre message, vous est adressé. Seuls la maquilleuse concernée et les administrateurs de My Makeup peuvent lire la demande ; vos coordonnées ne sont jamais affichées sur le site ni reprises par les moteurs de recherche. Durée : 6 mois après sa réception, puis suppression automatique de notre serveur, et de l'espace de la maquilleuse. La copie reçue par email par la maquilleuse est gardée par elle, sous sa responsabilité. Le formulaire est protégé contre les robots par Cloudflare Turnstile, dans les mêmes conditions que le formulaire de contact.`}
+			</p>
+
+			<h2>Avis des maquilleuses</h2>
+			<p>
+				{`Données : le message qu'une maquilleuse nous envoie depuis son espace (une idée, un problème ou un témoignage), sa date et le compte qui l'a envoyé. Pourquoi : améliorer le service (intérêt légitime). Seuls les administrateurs de My Makeup peuvent le lire. Un témoignage n'est cité, sur le site et sur nos réseaux sociaux, que si vous l'avez autorisé en cochant une case séparée ; il est alors signé de votre prénom et de votre ville, sans autre information (consentement). Vous retirez cet accord à tout moment depuis votre espace : nous ne citons plus le témoignage et nous retirons dès que possible les citations déjà publiées. Durée : tant que votre compte existe ; supprimer votre compte supprime vos avis de notre serveur.`}
 			</p>
 
 			<h2>Mesure d&apos;audience</h2>

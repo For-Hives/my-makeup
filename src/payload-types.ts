@@ -84,6 +84,7 @@ export interface Config {
     'reminder-states': ReminderState;
     'quote-requests': QuoteRequest;
     'activity-checks': ActivityCheck;
+    'artist-feedback': ArtistFeedback;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -111,6 +112,7 @@ export interface Config {
     'reminder-states': ReminderStatesSelect<false> | ReminderStatesSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     'activity-checks': ActivityChecksSelect<false> | ActivityChecksSelect<true>;
+    'artist-feedback': ArtistFeedbackSelect<false> | ArtistFeedbackSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -208,6 +210,7 @@ export interface Pro {
    */
   blocked?: boolean | null;
   lastSignInAt?: string | null;
+  feedbackInviteClosedAt?: string | null;
   /**
    * Comment le compte se connectait sur l’ancien site : local, google ou facebook. « google » aussi pour un compte créé par la connexion Google, qui ne s’ouvre que pour ceux-là.
    */
@@ -908,6 +911,23 @@ export interface ActivityCheck {
   createdAt: string;
 }
 /**
+ * Les idées, les problèmes et les témoignages envoyés depuis l’espace des maquilleuses. Un témoignage ne se cite que si l’accord est donné et n’est pas retiré, sous la signature indiquée, sans changer le sens du texte.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-feedback".
+ */
+export interface ArtistFeedback {
+  id: number;
+  pro?: (number | null) | Pro;
+  kind: 'idea' | 'problem' | 'testimonial';
+  message: string;
+  quotedAs?: string | null;
+  consentAt?: string | null;
+  withdrawnAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -994,6 +1014,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'activity-checks';
         value: number | ActivityCheck;
+      } | null)
+    | ({
+        relationTo: 'artist-feedback';
+        value: number | ArtistFeedback;
       } | null);
   globalSlug?: string | null;
   user:
@@ -1077,6 +1101,7 @@ export interface ProsSelect<T extends boolean = true> {
   name?: T;
   blocked?: T;
   lastSignInAt?: T;
+  feedbackInviteClosedAt?: T;
   legacyProvider?: T;
   strapiId?: T;
   legacyBcrypt?: T;
@@ -1458,6 +1483,20 @@ export interface ActivityChecksSelect<T extends boolean = true> {
   outcome?: T;
   checkedAt?: T;
   attemptedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-feedback_select".
+ */
+export interface ArtistFeedbackSelect<T extends boolean = true> {
+  pro?: T;
+  kind?: T;
+  message?: T;
+  quotedAs?: T;
+  consentAt?: T;
+  withdrawnAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -6,6 +6,7 @@ import {
 	type Payload,
 	type PayloadRequest,
 } from 'payload'
+import { ARTIST_FEEDBACK_COLLECTION } from '../../collections/ArtistFeedback'
 import { QUOTE_REQUESTS_COLLECTION } from '../../collections/QuoteRequests'
 import { REMINDER_STATES_COLLECTION } from '../../collections/ReminderStates'
 // Relative import on purpose: the bin is the one in the collections, and this file may be loaded outside of Next.
@@ -20,7 +21,8 @@ import { PROFILE_VIEWS_COLLECTION } from '../views/profile-views'
  * In ONE transaction, under ONE hold of the bin (`heldTrash`):
  * 1. her profile, by identifier. Deleting it sends to the bin every photo of the account that
  *    nothing references any more (`cleanupAfterDeletion`), and refreshes the public pages;
- * 2. her account. Its sessions are rows of the same document: they go with it, so that an old
+ * 2. what she wrote to the team (collection `artist-feedback`), testimonials included;
+ * 3. her account. Its sessions are rows of the same document: they go with it, so that an old
  *    token opens nothing.
  * Only then do the objects move to the bin, and only then does the transaction commit. When the
  * storage fails, what had moved is put back, the transaction is rolled back, and the error
@@ -135,6 +137,15 @@ async function remove(payload: Payload, id: number | string): Promise<DeletionSu
 				})
 				await payload.delete({ collection: 'profiles', depth: 0, id: profile.id, overrideAccess: true, req })
 			}
+			// What she wrote to the team goes with her account, testimonials included. Before the account: the database would
+			// empty the link, and nothing would find the rows again. Outside of the loop: an account may have no profile.
+			await payload.delete({
+				collection: ARTIST_FEEDBACK_COLLECTION,
+				depth: 0,
+				overrideAccess: true,
+				req,
+				where: { pro: { equals: id } },
+			})
 			await payload.delete({ collection: 'pros', depth: 0, id, overrideAccess: true, req })
 			// She came from the old site, which the import still reads: her identifier is kept so that a
 			// rerun never brings her back. Same transaction: both happen or neither.
