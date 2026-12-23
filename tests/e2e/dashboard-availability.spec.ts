@@ -68,7 +68,7 @@ test.describe('124 : disponible ou indisponible', { tag: '@mobile' }, () => {
 
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
 		await expect(card(page)).toContainText('Tu n’apparais plus dans la recherche.')
-		await expect(page.getByRole('status').filter({ hasText: 'Tu es indisponible' })).toBeVisible()
+		await expect(page.getByRole('status').filter({ hasText: 'Tu es en pause.' })).toBeVisible()
 		expect((await sheetOf(account)).available).toBe(false)
 
 		await page.reload()

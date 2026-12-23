@@ -11,6 +11,7 @@ import {
 } from '@/lib/dashboard/deletion-confirmation'
 import { EditingPanel } from './EditingPanel'
 import { ROW } from './overview/card'
+import { RowChevron } from './overview/Fold'
 
 export type DeletionUpload = (valeurs: DeletionValues) => Promise<DeletionResult>
 
@@ -55,6 +56,7 @@ export function AccountDeletion({
 				className={`${ROW} text-red-800`}
 			>
 				Supprimer mon compte
+				<RowChevron />
 			</button>
 			{open ? (
 				<DeletionForm mode={mode} envoyer={envoyer} aller={aller} retour={trigger} onFermer={() => setOpen(false)} />

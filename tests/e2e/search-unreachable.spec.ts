@@ -130,8 +130,8 @@ for (const size of SIZES) {
 
 			await page.goto('/auth/profil')
 			const message = page.getByTestId('avancement-sans-contact')
-			await expect(message).toContainText('Sans contact, tu passes après les autres.')
-			const link = message.getByRole('link', { name: 'Afficher mon téléphone' })
+			await expect(message).toContainText('Sans contact, tu es en fin de recherche.')
+			const link = message.getByRole('link', { name: 'Ou affiche ton téléphone' })
 			await expect(link).toHaveAttribute('href', '/auth/apercu-profil?mode=edition#bloc-contacts')
 			await checkScreen(page, 'espace')
 			await shot(page, 'espace')

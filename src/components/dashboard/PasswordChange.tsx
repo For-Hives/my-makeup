@@ -9,6 +9,7 @@ import {
 } from '@/lib/dashboard/change-password'
 import { EditingPanel } from './EditingPanel'
 import { ROW, SECONDARY } from './overview/card'
+import { RowChevron } from './overview/Fold'
 
 export type PasswordChangeSend = (valeurs: PasswordChangeValues) => Promise<PasswordChangeResult>
 export type SetPasswordLinkSend = () => Promise<{ ok: boolean; message: string; session?: 'expiree' }>
@@ -71,7 +72,7 @@ export function PasswordChange({
 					aria-describedby="mot-de-passe-par-email"
 					className={ROW}
 				>
-					{pending ? 'Envoi…' : 'Définir un mot de passe'}
+					{pending ? 'Envoi…' : 'Créer un mot de passe'}
 				</button>
 			) : (
 				<button
@@ -88,11 +89,12 @@ export function PasswordChange({
 					className={ROW}
 				>
 					Changer mon mot de passe
+					<RowChevron />
 				</button>
 			)}
 			{byLink ? (
 				<p id="mot-de-passe-par-email" className={`pb-3 text-sm ${SECONDARY}`}>
-					Tu reçois un lien par email.
+					On t’envoie un lien par email.
 				</p>
 			) : null}
 			<p role="status" className={notice ? 'pb-3 text-sm' : 'sr-only'} data-testid="mot-de-passe-statut">

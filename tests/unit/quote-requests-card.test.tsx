@@ -40,7 +40,23 @@ describe('la carte des demandes', () => {
 	test('trois ou moins : rien à déplier ; la durée de garde est dite', async () => {
 		const zone = await card([quote(1, 'new')])
 		expect(fold(zone)).toBeNull()
-		expect(zone.textContent).toContain('Effacées au bout de 6 mois.')
+		expect(zone.textContent).toContain('Demandes effacées après 6 mois.')
+	})
+
+	test('chaque bouton nomme la cliente, et contient son texte visible', async () => {
+		const names = async (status: QuoteStatus) =>
+			[...(await card([quote(1, status)])).querySelectorAll('li a, li button')].map(node => [
+				node.textContent,
+				node.getAttribute('aria-label'),
+			])
+		expect(await names('new')).toEqual([
+			['Répondre', 'Répondre à Cliente 1'],
+			['J’ai répondu', 'J’ai répondu à Cliente 1'],
+		])
+		expect(await names('answered')).toEqual([
+			['Répondre', 'Répondre à Cliente 1'],
+			['Pas encore répondu', 'Pas encore répondu à Cliente 1'],
+		])
 	})
 
 	test('une lecture ratée n’est pas dite « aucune »', async () => {

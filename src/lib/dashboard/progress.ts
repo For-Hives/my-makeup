@@ -83,7 +83,7 @@ export interface Progress {
 }
 
 /** What the space says to a listed artist who shows no way to reach her (ticket 291). */
-export const RANKED_LAST_TEXT = 'Sans contact, tu passes après les autres.'
+export const RANKED_LAST_TEXT = 'Sans contact, tu es en fin de recherche.'
 
 /** The four conditions of « publiable », in the display order of the criteria. */
 const ESSENTIAL_CONDITIONS = ['photoPrincipale', 'villeExploitable', 'specialite', 'canalDeContact'] as const
@@ -158,20 +158,22 @@ const ACTION: Record<Criterion, string> = {
 	specialite: 'Choisis ta spécialité',
 	nom_artiste: 'Ajoute ton nom d’artiste',
 	ville: 'Choisis ta ville',
-	description: `Écris ta description (${DESCRIPTION_MIN} caractères)`,
+	description: `Écris ta description (${DESCRIPTION_MIN} lettres)`,
 	photo: 'Ajoute ta photo',
 	competences: 'Ajoute une compétence',
 	experiences: 'Ajoute une expérience',
 	formations: 'Ajoute une formation',
 	offres: 'Ajoute une prestation avec son prix',
-	reseaux: 'Ajoute un réseau ou ton site',
+	reseaux: 'Ajoute ton Instagram ou ton site',
 	langues: 'Ajoute une langue',
 	galerie: 'Ajoute des photos de ton travail',
 }
 
 function actionText(critere: Criterion, absent: boolean, profil: DashboardProfile): string {
-	if (!absent && critere === 'description')
-		return `Allonge ta description (${descriptionLength(profil.description)}/${DESCRIPTION_MIN})`
+	if (!absent && critere === 'description') {
+		const left = DESCRIPTION_MIN - descriptionLength(profil.description)
+		return `Allonge ta description de ${left} lettre${left > 1 ? 's' : ''}`
+	}
 	if (!absent && critere === 'offres')
 		return `Mets un prix entre ${PRICE_MIN} et ${PRICE_MAX.toLocaleString('fr-FR')} €`
 	return ACTION[critere]
@@ -218,7 +220,8 @@ const SUSPENDED_TITLE = 'L’équipe a suspendu ta page'
 
 const TITLES: Record<DisplayedState, string> = {
 	vide: 'Ta page est en brouillon',
-	incomplet: 'Ta page est en brouillon',
+	// The search lists it already: only an entirely empty profile is left out.
+	incomplet: 'Ta page est incomplète',
 	publiable: 'Ta page est en ligne',
 	interne: 'Compte de l’équipe',
 	masque: 'L’équipe a masqué ta page',

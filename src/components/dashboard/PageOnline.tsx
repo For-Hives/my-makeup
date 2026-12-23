@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ACTION, SECONDARY, SUMMARY } from './overview/card'
+import { ACTION, SECONDARY } from './overview/card'
+import { Fold } from './overview/Fold'
 
 /** What she reads once the address is on the clipboard. */
 export const COPIED_TEXT = 'Lien copié'
@@ -18,7 +19,8 @@ export const INSTAGRAM_STEPS = [
 ] as const
 
 /**
- * The address of her page (ticket 306), in the card that says it is online: the address in clear, a button that copies it, a button that shares it through the share sheet of the
+ * The address of her page (ticket 306), in the card that says it is online: the address in clear (without « https:// », which
+ * the copy keeps), a button that copies it, a button that shares it through the share sheet of the
  * phone (only where the browser has one), and how to put it in her Instagram bio.
  *
  * The clipboard is a place a browser may refuse: the call is wrapped, and a failure is said. The
@@ -56,7 +58,7 @@ export function PageOnline({ adresse }: { adresse: string }) {
 	return (
 		<div data-testid="page-en-ligne" className="mt-4">
 			<p data-testid="page-en-ligne-adresse" className={`break-all text-sm ${SECONDARY}`}>
-				{adresse}
+				{adresse.replace('https://', '')}
 			</p>
 			<div className="mt-2 flex flex-wrap items-center gap-2">
 				<button type="button" onClick={() => void copy()} className={ACTION}>
@@ -71,14 +73,13 @@ export function PageOnline({ adresse }: { adresse: string }) {
 					{status}
 				</p>
 			</div>
-			<details>
-				<summary className={SUMMARY}>Mettre le lien sur Instagram</summary>
+			<Fold label="Mettre le lien sur Instagram">
 				<ol className="list-decimal space-y-1 pt-1 pb-3 pl-6">
 					{INSTAGRAM_STEPS.map(step => (
 						<li key={step}>{step}</li>
 					))}
 				</ol>
-			</details>
+			</Fold>
 		</div>
 	)
 }

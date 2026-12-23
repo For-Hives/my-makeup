@@ -1,7 +1,8 @@
 import { dayText } from '@/lib/emails/quote'
 import type { MyQuote } from '@/lib/quote/dashboard'
 import { QUOTE_RETENTION_MONTHS, QUOTE_STATUS_LABELS, SERVICE_TYPE_LABELS } from '@/lib/quote/request'
-import { ACTION, CARD, SECONDARY, SUMMARY, TITLE } from './overview/card'
+import { ACTION, CARD, LINK, MAIN_ACTION, SECONDARY, TITLE } from './overview/card'
+import { Fold } from './overview/Fold'
 
 const RECEIVED = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 
@@ -40,12 +41,15 @@ export function QuoteRequests({
 				<>
 					<QuoteList quotes={quotes.slice(0, SHOWN)} mark={mark} />
 					{older.length > 0 ? (
-						<details open={older.some(quote => quote.status === 'new')} data-testid="mes-devis-avant">
-							<summary className={SUMMARY}>Voir les autres ({older.length})</summary>
+						<Fold
+							label={`Voir les autres (${older.length})`}
+							open={older.some(quote => quote.status === 'new')}
+							testId="mes-devis-avant"
+						>
 							<QuoteList quotes={older} mark={mark} />
-						</details>
+						</Fold>
 					) : null}
-					<p className={`mt-3 text-sm ${SECONDARY}`}>Effacées au bout de {QUOTE_RETENTION_MONTHS} mois.</p>
+					<p className={`mt-3 text-sm ${SECONDARY}`}>Demandes effacées après {QUOTE_RETENTION_MONTHS} mois.</p>
 				</>
 			)}
 		</section>
@@ -83,7 +87,7 @@ function QuoteList({ quotes, mark }: { quotes: readonly MyQuote[]; mark: (form: 
 						<a
 							href={`mailto:${quote.clientEmail}`}
 							aria-label={`Répondre à ${quote.clientFirstName}`}
-							className={ACTION}
+							className={quote.status === 'new' ? MAIN_ACTION : ACTION}
 						>
 							Répondre
 						</a>
@@ -99,9 +103,19 @@ function QuoteList({ quotes, mark }: { quotes: readonly MyQuote[]; mark: (form: 
 						<form action={mark}>
 							<input type="hidden" name="id" value={quote.id} />
 							<input type="hidden" name="status" value={quote.status === 'new' ? 'answered' : 'new'} />
-							<button type="submit" className={ACTION}>
-								{quote.status === 'new' ? 'Marquer répondue' : 'Remettre en nouvelle'}
-							</button>
+							{quote.status === 'new' ? (
+								<button type="submit" aria-label={`J’ai répondu à ${quote.clientFirstName}`} className={ACTION}>
+									J’ai répondu
+								</button>
+							) : (
+								<button
+									type="submit"
+									aria-label={`Pas encore répondu à ${quote.clientFirstName}`}
+									className={`${LINK} px-2 text-sm`}
+								>
+									Pas encore répondu
+								</button>
+							)}
 						</form>
 					</div>
 				</li>

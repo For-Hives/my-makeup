@@ -213,7 +213,10 @@ describe('le panneau affiché', () => {
 		expect(bar?.getAttribute('aria-valuenow')).toBe('0')
 		expect(bar?.getAttribute('aria-valuemax')).toBe('100')
 		const links = [...zone.querySelectorAll('li[data-critere] a')].map(a => a.getAttribute('href'))
-		expect(links).toHaveLength(13)
+		// The 13 points, and the other way to be reached: her phone.
+		expect(links).toHaveLength(14)
+		expect(zone.querySelectorAll('li[data-critere]')).toHaveLength(13)
+		expect(links).toContain(editBlockHref('contacts'))
 		expect(links).toContain(editBlockHref('photo'))
 		expect(links).toContain(editBlockHref('services'))
 		expect(zone.querySelectorAll('h2')).toHaveLength(1)
@@ -233,7 +236,21 @@ describe('le panneau affiché', () => {
 			['Choisis ta spécialité', editBlockHref('identity')],
 		])
 		expect(zone.querySelector('details')?.open).toBe(false)
-		expect(zone.querySelector('summary')?.textContent).toBe('Tout ce qui manque (13)')
+		expect(zone.querySelector('summary')?.textContent).toBe('Reste à faire (13)')
+	})
+
+	test('il ne reste que du facultatif : aucune étape poussée, une liste repliée, même pour un seul point', async () => {
+		const zone = await panel(profileProgress(without('languages')))
+		expect(zone.querySelector('[data-testid="prochaine-etape"]')).toBeNull()
+		expect(zone.querySelector('details')?.open).toBe(false)
+		expect(zone.querySelector('summary')?.textContent).toBe('Compléter (1)')
+		expect(zone.querySelector('details a')?.getAttribute('href')).toBe(editBlockHref(CRITERION_BLOCK.langues))
+	})
+
+	test('la description trop courte : ce qu’il reste à écrire, au singulier aussi', () => {
+		const action = (length: number) => profileProgress({ ...FULL, description: 'a'.repeat(length) }).manques[0]?.action
+		expect(action(6)).toBe('Allonge ta description de 94 lettres')
+		expect(action(99)).toBe('Allonge ta description de 1 lettre')
 	})
 
 	test('chaque action tient en peu de mots', () => {
@@ -327,8 +344,14 @@ describe('291 : un profil listé sans moyen de contact passe après les autres',
 	test('le panneau dit la phrase et mène au bloc des coordonnées', async () => {
 		const zone = await panel(profileProgress(NO_CONTACT))
 		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
-		expect(notice?.textContent).toContain('Sans contact, tu passes après les autres.')
+		expect(notice?.textContent).toContain('Sans contact, tu es en fin de recherche.')
 		expect(notice?.querySelector('a')?.getAttribute('href')).toBe(editBlockHref('contacts'))
+	})
+
+	test('en pause : le téléphone reste proposé, sans parler de la recherche', async () => {
+		const zone = await panel(profileProgress({ ...NO_CONTACT, available: false }))
+		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
+		expect(notice?.textContent).toBe('Ou affiche ton téléphone')
 	})
 
 	test('avec un contact, le panneau ne dit rien', async () => {

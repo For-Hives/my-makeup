@@ -46,7 +46,7 @@ test.describe('138 : où en est le profil', { tag: '@mobile' }, () => {
 		// One thing to do is shown; the list is folded.
 		await expect(page.getByTestId('prochaine-etape')).toHaveText('Choisis ta spécialité')
 		await expect(block.locator('li').first()).toBeHidden()
-		await block.getByText('Tout ce qui manque (13)').click()
+		await block.getByText('Reste à faire (13)').click()
 		await expect(block.locator('li').first()).toBeVisible()
 		await expect(block.locator('li')).toHaveCount(13)
 		await expect(block.locator('[aria-labelledby="avancement-requis"] li')).toHaveCount(4)
@@ -172,8 +172,10 @@ test.describe('292 : le vrai statut, masqué ou en pause', { tag: '@mobile' }, (
 		const block = page.getByTestId('avancement')
 		await expect(block).toHaveAttribute('data-etat', 'masque')
 		await expect(block).toContainText('L’équipe a masqué ta page')
-		await expect(block).toContainText('Motif : Photos sans rapport avec le maquillage.')
-		await expect(block.getByRole('link', { name: 'contact@my-makeup.fr' })).toBeVisible()
+		await expect(block).toContainText('Raison : Photos sans rapport avec le maquillage.')
+		await expect(block.getByRole('link', { name: 'Écrire à contact@my-makeup.fr' })).toBeVisible()
+		// The switch would change nothing on a hidden page.
+		await expect(page.getByRole('switch')).toHaveCount(0)
 		await expect(block).not.toContainText(/publiable|apparaît dans la recherche|indexe/)
 		await expect(block.getByRole('progressbar')).toHaveCount(0)
 		await page.screenshot({ path: test.info().outputPath('avancement-masque.png') })
@@ -256,13 +258,13 @@ test.describe('306 : la jauge honnête et l’adresse de la page en ligne', { ta
 		await expect(page.getByTestId('avancement').locator('[aria-labelledby="avancement-requis"] li')).toHaveCount(1)
 		await expect(page.getByTestId('page-en-ligne')).toHaveCount(0)
 
-		// « En brouillon » (decision of 23/10/2026): plain words, what is missing, a link of 44 px to the block.
-		await expect(page.getByRole('heading', { name: 'Ta page est en brouillon' })).toBeVisible()
+		// Plain words, what is missing, a link of 44 px to the block.
+		await expect(page.getByRole('heading', { name: 'Ta page est incomplète' })).toBeVisible()
 		const completeLink = page.getByTestId('prochaine-etape')
-		await expect(completeLink).toHaveText('Ajoute un réseau ou ton site')
+		await expect(completeLink).toHaveText('Ajoute ton Instagram ou ton site')
 		expect((await completeLink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-		await page.getByTestId('avancement').screenshot({ path: test.info().outputPath('brouillon.png') })
+		await page.getByTestId('avancement').screenshot({ path: test.info().outputPath('incomplete.png') })
 		expect(await violationsSevere(page)).toEqual([])
 
 		await completeLink.click()
@@ -282,7 +284,7 @@ test.describe('306 : la jauge honnête et l’adresse de la page en ligne', { ta
 		await expect(page.getByRole('heading', { name: 'Ta page est en ligne' })).toBeVisible()
 		const card = page.getByTestId('page-en-ligne')
 		const address = `https://my-makeup.fr/profil/${slug}`
-		await expect(card.getByTestId('page-en-ligne-adresse')).toHaveText(address)
+		await expect(card.getByTestId('page-en-ligne-adresse')).toHaveText(`my-makeup.fr/profil/${slug}`)
 
 		await page.waitForLoadState('networkidle')
 		const copy = card.getByRole('button', { name: 'Copier le lien' })

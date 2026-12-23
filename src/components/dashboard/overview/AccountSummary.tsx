@@ -1,6 +1,6 @@
 import { ACTIVITY_NOTES, type ActivityView } from '@/lib/dashboard/activity'
 import { editBlockHref } from '@/lib/dashboard/edit-blocks'
-import { EDIT_LINK, SECONDARY } from './card'
+import { LINK, SECONDARY } from './card'
 
 /**
  * Her SIRET and the badge « Activité vérifiée » (issue 1073): where the check stands, for her eyes only. It is changed in
@@ -18,7 +18,7 @@ export function ActivitySummary({ view }: { view: ActivityView }) {
 				<p className="font-medium">Badge « Activité vérifiée »</p>
 				{note === null ? null : <p className={`text-sm ${SECONDARY}`}>{note}</p>}
 			</div>
-			<a className={EDIT_LINK} href={editBlockHref('siret')}>
+			<a className={LINK} href={editBlockHref('siret')}>
 				{view.siret === null ? 'Ajouter mon SIRET' : 'Modifier mon SIRET'}
 			</a>
 		</div>

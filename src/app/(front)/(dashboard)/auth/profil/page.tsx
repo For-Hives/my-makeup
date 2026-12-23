@@ -81,10 +81,13 @@ export default async function ProfilePage() {
 				{hasQuotes ? quotes : null}
 				<OverviewStatus progress={progress}>
 					{pageIsOnline(progress) && profile.slug ? <PageOnline adresse={publicAddress(profile.slug)} /> : null}
-					<div data-testid="carte-disponibilite" className="mt-3 border-[#E6DCD5] border-t pt-2">
-						<AvailabilitySwitch disponible={available} envoyer={saveMyAvailability} />
-						{available ? null : <p className={`text-sm ${SECONDARY}`}>{OUT_OF_SEARCH_TEXT}</p>}
-					</div>
+					{/* On a page the team hid, the switch would change nothing. */}
+					{progress.etat === 'masque' ? null : (
+						<div data-testid="carte-disponibilite" className="mt-3 border-[#E6DCD5] border-t pt-2">
+							<AvailabilitySwitch disponible={available} envoyer={saveMyAvailability} />
+							{available ? null : <p className={`text-sm ${SECONDARY}`}>{OUT_OF_SEARCH_TEXT}</p>}
+						</div>
+					)}
 				</OverviewStatus>
 				{showQuotes && !hasQuotes ? quotes : null}
 				<section aria-labelledby="mon-compte" data-testid="mon-compte" className={CARD}>

@@ -48,7 +48,7 @@ export const CHANGE_MESSAGES = {
 	identique: 'Choisis un mot de passe différent de l’actuel.',
 	freine: 'Trop d’essais. Réessaie dans quelques minutes.',
 	session: 'Tu es déconnectée. Reconnecte-toi, puis recommence.',
-	lien: 'Définis d’abord un mot de passe, par email.',
+	lien: 'Crée d’abord un mot de passe.',
 	'mot-de-passe-trop-court': PASSWORD_MESSAGES['mot-de-passe-trop-court'],
 	'mot-de-passe-trop-long': PASSWORD_MESSAGES['mot-de-passe-trop-long'],
 	'mots-de-passe-differents': PASSWORD_MESSAGES['mots-de-passe-differents'],

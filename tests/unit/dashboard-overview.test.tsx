@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { ActivitySummary } from '@/components/dashboard/overview/AccountSummary'
 import { OverviewStatus } from '@/components/dashboard/overview/OverviewStatus'
 import type { DashboardProfile } from '@/lib/dashboard/dashboard-profile'
 import { blockAnchor, CRITERION_BLOCK } from '@/lib/dashboard/edit-blocks'
@@ -36,20 +37,26 @@ describe('le statut du profil', () => {
 		const progress = profileProgress({ ...PUBLISHABLE, description: 'Court.', serviceOffers: [] })
 		expect(overviewStatus(progress).code).toBe('visible')
 		const html = renderToStaticMarkup(<OverviewStatus progress={progress} />)
-		expect(html).toContain('Pour que Google te trouve')
+		expect(html).toContain('Pour être sur Google')
 		expect(renderToStaticMarkup(<OverviewStatus progress={profileProgress(PUBLISHABLE)} />)).not.toContain('Google')
 	})
 
-	test('vide ou incomplet : en brouillon', () => {
-		expect(overviewStatus(profileProgress({ id: 2 })).code).toBe('draft')
-		expect(overviewStatus(profileProgress({ ...PUBLISHABLE, networks: {} })).code).toBe('draft')
+	test('vide : en brouillon ; incomplet, donc déjà dans la recherche : jamais « brouillon »', () => {
+		expect(overviewStatus(profileProgress({ id: 2 }))).toMatchObject({
+			code: 'draft',
+			title: 'Ta page est en brouillon',
+		})
+		expect(overviewStatus(profileProgress({ ...PUBLISHABLE, networks: {} }))).toMatchObject({
+			code: 'draft',
+			title: 'Ta page est incomplète',
+		})
 	})
 
 	test('masqué par l’équipe : le motif, jamais « visible »', () => {
 		const progress = profileProgress({ ...PUBLISHABLE, status: 'hidden', reason: 'Photos hors sujet.' })
 		expect(overviewStatus(progress)).toMatchObject({ code: 'hidden', title: 'L’équipe a masqué ta page' })
 		const html = renderToStaticMarkup(<OverviewStatus progress={progress} />)
-		expect(html).toContain('Photos hors sujet.')
+		expect(html).toContain('Raison : Photos hors sujet.')
 		expect(html).not.toMatch(/est en ligne|publiable/)
 	})
 
@@ -89,6 +96,21 @@ describe('la liste de ce qui manque', () => {
 		// Every link goes to the edit mode, never to an editor of this page.
 		const links = [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1] ?? '')
 		expect(links.filter(link => link.startsWith('#carte-') || link.startsWith('#bloc-'))).toEqual([])
+	})
+})
+
+describe('la vérification du SIRET', () => {
+	test.each([
+		['none', ''],
+		['pending', 'Vérification en cours, environ un jour'],
+		['active', 'Affiché sur ta page'],
+		['ceased', 'Pas affiché : activité fermée. Vérifie ton SIRET.'],
+		['not-found', 'Pas affiché : SIRET introuvable.'],
+	] as const)('%s', (state, note) => {
+		const siret = state === 'none' ? null : '732 829 320 00074'
+		const html = renderToStaticMarkup(<ActivitySummary view={{ siret, state, checkedOn: null }} />)
+		const link = siret === null ? 'Ajouter mon SIRET' : 'Modifier mon SIRET'
+		expect(html.replace(/<[^>]+>/g, '')).toBe(`Badge « Activité vérifiée »${note}${link}`)
 	})
 })
 

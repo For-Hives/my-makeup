@@ -32,7 +32,9 @@ describe('l’adresse publique', () => {
 describe('l’adresse de sa page', () => {
 	test('elle dit l’adresse exacte en clair et le comment faire pour Instagram', async () => {
 		const zone = await jsdomWindow.monter(<PageOnline adresse={ADDRESS} />)
-		expect(zone.querySelector('[data-testid="page-en-ligne-adresse"]')?.textContent).toBe(ADDRESS)
+		expect(zone.querySelector('[data-testid="page-en-ligne-adresse"]')?.textContent).toBe(
+			'my-makeup.fr/profil/lea-fictive'
+		)
 		const how = zone.querySelector('details')
 		expect(how?.querySelector('summary')?.textContent).toBe('Mettre le lien sur Instagram')
 		expect(how?.querySelectorAll('li')).toHaveLength(INSTAGRAM_STEPS.length)

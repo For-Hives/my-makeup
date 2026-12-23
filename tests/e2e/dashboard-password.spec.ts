@@ -82,7 +82,7 @@ test.describe('999 : changer mon mot de passe', { tag: '@mobile' }, () => {
 		await otherContext.close()
 	})
 
-	test('un compte venu de Google n’a pas de champs : « Définir un mot de passe » envoie le lien par email', async ({
+	test('un compte venu de Google n’a pas de champs : « Créer un mot de passe » envoie le lien par email', async ({
 		page,
 		context,
 	}) => {
@@ -92,7 +92,7 @@ test.describe('999 : changer mon mot de passe', { tag: '@mobile' }, () => {
 		await expect(page.getByTestId('zone-mot-de-passe')).toBeVisible()
 		await expect(page.getByRole('button', { name: 'Changer mon mot de passe' })).toHaveCount(0)
 		expect(await violationsSevere(page)).toEqual([])
-		await page.getByRole('button', { name: 'Définir un mot de passe' }).click()
+		await page.getByRole('button', { name: 'Créer un mot de passe' }).click()
 		await expect(page.getByTestId('mot-de-passe-statut')).toContainText('Email envoyé')
 		const mail = await waitMail({ pour: account.email, sujet: /Réinitialise ton mot de passe/ })
 		expect(mail.liens.map(link => new URL(link).pathname)).toContain('/auth/reinitialiser')

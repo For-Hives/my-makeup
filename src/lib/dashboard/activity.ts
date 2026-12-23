@@ -28,8 +28,8 @@ export function activityView(siret: string | null | undefined, row: CheckRow | n
 /** Where the check of her SIRET stands, in a few words for her space; without a SIRET there is nothing to say. */
 export const ACTIVITY_NOTES: Record<ActivityState, string | null> = {
 	none: null,
-	pending: 'SIRET en cours de contrôle',
-	active: 'Le badge est sur ta page',
-	ceased: 'Activité cessée : vérifie ton SIRET',
-	'not-found': 'SIRET introuvable : vérifie-le',
+	pending: 'Vérification en cours, environ un jour',
+	active: 'Affiché sur ta page',
+	ceased: 'Pas affiché : activité fermée. Vérifie ton SIRET.',
+	'not-found': 'Pas affiché : SIRET introuvable.',
 }

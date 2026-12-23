@@ -151,7 +151,7 @@ describe('the dialog', () => {
 })
 
 describe('an account with no password she knows', () => {
-	test('has no fields: a button « Définir un mot de passe » asks for the link by email', async () => {
+	test('has no fields: a button « Créer un mot de passe » asks for the link by email', async () => {
 		let asked = 0
 		await mount(
 			'lien',
@@ -162,7 +162,7 @@ describe('an account with no password she knows', () => {
 			}
 		)
 		expect(jsdomWindow.w.document.body.textContent).not.toContain('Changer mon mot de passe')
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Définir un mot de passe'))
+		await jsdomWindow.cliquer(jsdomWindow.bouton('Créer un mot de passe'))
 		expect(asked).toBe(1)
 		expect(dialogue()).toBeNull()
 		expect(jsdomWindow.w.document.querySelector('[data-testid="mot-de-passe-statut"]')?.textContent).toBe(

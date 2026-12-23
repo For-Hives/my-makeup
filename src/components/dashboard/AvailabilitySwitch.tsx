@@ -45,11 +45,7 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 			trackSave('disponibilite', result)
 			if (result.ok) {
 				setState(result.valeurs.disponible)
-				setAnnouncement(
-					result.valeurs.disponible
-						? 'Tu es disponible : tu apparais dans la recherche.'
-						: 'Tu es indisponible : tu n’apparais plus dans la recherche.'
-				)
+				setAnnouncement(result.valeurs.disponible ? 'Tu es disponible.' : 'Tu es en pause.')
 			} else {
 				setMessage(result.message)
 			}
