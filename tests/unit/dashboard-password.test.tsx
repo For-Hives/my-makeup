@@ -70,12 +70,12 @@ function mount(
 }
 const open = () => jsdomWindow.cliquer(jsdomWindow.bouton('Changer mon mot de passe'))
 const dialogue = () => jsdomWindow.w.document.querySelector('[role="dialog"]')
-const confirm = () => jsdomWindow.bouton('Changer mon mot de passe', dialogue() ?? undefined)
+const confirm = () => jsdomWindow.bouton('Enregistrer', dialogue() ?? undefined)
 const alert = () => jsdomWindow.w.document.querySelector('[role="alert"]')?.textContent ?? ''
 const fill = async (current: string, password: string, confirmation: string) => {
-	await jsdomWindow.saisir(jsdomWindow.champ('Ton mot de passe actuel'), current)
-	await jsdomWindow.saisir(jsdomWindow.champ('Ton nouveau mot de passe'), password)
-	await jsdomWindow.saisir(jsdomWindow.champ('Retape ton nouveau mot de passe'), confirmation)
+	await jsdomWindow.saisir(jsdomWindow.champ('Mot de passe actuel'), current)
+	await jsdomWindow.saisir(jsdomWindow.champ('Nouveau mot de passe'), password)
+	await jsdomWindow.saisir(jsdomWindow.champ('Retape le nouveau'), confirmation)
 }
 
 describe('the dialog', () => {
@@ -84,16 +84,17 @@ describe('the dialog', () => {
 		expect(dialogue()).toBeNull()
 		await open()
 		for (const [label, auto] of [
-			['Ton mot de passe actuel', 'current-password'],
-			['Ton nouveau mot de passe', 'new-password'],
-			['Retape ton nouveau mot de passe', 'new-password'],
+			['Mot de passe actuel', 'current-password'],
+			['Nouveau mot de passe', 'new-password'],
+			['Retape le nouveau', 'new-password'],
 		] as const) {
 			const field = jsdomWindow.champ(label) as HTMLInputElement
 			expect(field.type).toBe('password')
 			expect(field.getAttribute('autocomplete')).toBe(auto)
 		}
+		expect(dialogue()?.textContent).toContain('Tes autres appareils seront déconnectés')
 		expect(confirm().hasAttribute('disabled')).toBe(true)
-		await jsdomWindow.saisir(jsdomWindow.champ('Ton mot de passe actuel'), 'a')
+		await jsdomWindow.saisir(jsdomWindow.champ('Mot de passe actuel'), 'a')
 		expect(confirm().hasAttribute('disabled')).toBe(true)
 	})
 

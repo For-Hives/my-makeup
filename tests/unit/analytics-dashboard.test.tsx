@@ -336,7 +336,7 @@ describe('la suppression du compte', () => {
 		await jsdomWindow.monter(<AccountDeletion mode="mot-de-passe" envoyer={envoyer as never} aller={() => undefined} />)
 		await jsdomWindow.cliquer(jsdomWindow.bouton('Supprimer mon compte'))
 		await jsdomWindow.saisir(jsdomWindow.champ('Retape ton mot de passe pour confirmer'), 'mon secret fictif')
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Supprimer définitivement mon compte'))
+		await jsdomWindow.cliquer(jsdomWindow.bouton('Supprimer définitivement'))
 	}
 
 	test('réussie : account_delete part une fois, sans rien de saisi', async () => {

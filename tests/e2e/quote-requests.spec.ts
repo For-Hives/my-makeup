@@ -147,15 +147,15 @@ test.describe('1003 : le suivi dans son espace', { tag: '@mobile' }, () => {
 		await card.scrollIntoViewIfNeeded()
 		expect(await noHorizontalScroll(page)).toBe(true)
 		for (const control of [
-			card.getByRole('link', { name: 'Répondre par email' }),
-			card.getByRole('link', { name: 'Appeler' }),
-			card.getByRole('button', { name: 'Marquer comme répondue' }),
+			card.getByRole('link', { name: 'Répondre à Camille' }),
+			card.getByRole('link', { name: 'Appeler Camille' }),
+			card.getByRole('button', { name: 'Marquer répondue' }),
 		])
 			expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
 		expect(await violationsSevere(page)).toEqual([])
 		await card.screenshot({ path: test.info().outputPath('mes-devis.png') })
 
-		await card.getByRole('button', { name: 'Marquer comme répondue' }).click()
+		await card.getByRole('button', { name: 'Marquer répondue' }).click()
 		await expect(card.getByTestId('mon-devis-statut')).toHaveText('Répondue')
 	})
 })

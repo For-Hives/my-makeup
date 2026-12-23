@@ -8,6 +8,7 @@ import {
 	type PasswordChangeValues,
 } from '@/lib/dashboard/change-password'
 import { EditingPanel } from './EditingPanel'
+import { ROW, SECONDARY } from './overview/card'
 
 export type PasswordChangeSend = (valeurs: PasswordChangeValues) => Promise<PasswordChangeResult>
 export type SetPasswordLinkSend = () => Promise<{ ok: boolean; message: string; session?: 'expiree' }>
@@ -60,51 +61,41 @@ export function PasswordChange({
 	}
 
 	return (
-		<section
-			aria-labelledby="mon-mot-de-passe"
-			data-testid="zone-mot-de-passe"
-			className="reveal w-full min-w-0 rounded-[22px] border border-[#E6DCD5] bg-white p-5 text-[#1A1417] sm:p-6"
-		>
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="flex min-w-0 flex-col gap-1">
-					<h2 id="mon-mot-de-passe" className="font-bold text-neutral-800 text-xl">
-						Mon mot de passe
-					</h2>
-					<p className="text-neutral-700 text-sm">
-						{byLink
-							? 'Ton compte n’a pas de mot de passe que tu connaisses. Définis-en un avec un lien envoyé par email : tu pourras te connecter avec ton adresse et ce mot de passe.'
-							: 'Change ton mot de passe sans passer par ta boîte mail. Tes autres appareils seront déconnectés.'}
-					</p>
-				</div>
-				{byLink ? (
-					<button
-						type="button"
-						disabled={pending}
-						aria-busy={pending}
-						onClick={() => void askLink()}
-						className={`${BUTTON} border border-indigo-900 bg-white text-indigo-900 disabled:opacity-60`}
-					>
-						{pending ? 'Envoi…' : 'Définir un mot de passe'}
-					</button>
-				) : (
-					<button
-						ref={trigger}
-						type="button"
-						aria-haspopup="dialog"
-						onClick={() => {
-							setNotice('')
-							setOpen(true)
-						}}
-						onKeyDown={evenement => {
-							if (evenement.repeat) evenement.preventDefault()
-						}}
-						className={`${BUTTON} border border-indigo-900 bg-white text-indigo-900`}
-					>
-						Changer mon mot de passe
-					</button>
-				)}
-			</div>
-			<p role="status" className="mt-3 text-neutral-800 text-sm" data-testid="mot-de-passe-statut">
+		<div data-testid="zone-mot-de-passe">
+			{byLink ? (
+				<button
+					type="button"
+					disabled={pending}
+					aria-busy={pending}
+					onClick={() => void askLink()}
+					aria-describedby="mot-de-passe-par-email"
+					className={ROW}
+				>
+					{pending ? 'Envoi…' : 'Définir un mot de passe'}
+				</button>
+			) : (
+				<button
+					ref={trigger}
+					type="button"
+					aria-haspopup="dialog"
+					onClick={() => {
+						setNotice('')
+						setOpen(true)
+					}}
+					onKeyDown={evenement => {
+						if (evenement.repeat) evenement.preventDefault()
+					}}
+					className={ROW}
+				>
+					Changer mon mot de passe
+				</button>
+			)}
+			{byLink ? (
+				<p id="mot-de-passe-par-email" className={`pb-3 text-sm ${SECONDARY}`}>
+					Tu reçois un lien par email.
+				</p>
+			) : null}
+			<p role="status" className={notice ? 'pb-3 text-sm' : 'sr-only'} data-testid="mot-de-passe-statut">
 				{notice}
 			</p>
 			{open ? (
@@ -119,7 +110,7 @@ export function PasswordChange({
 					}}
 				/>
 			) : null}
-		</section>
+		</div>
 	)
 }
 
@@ -187,7 +178,7 @@ function PasswordForm({
 			>
 				<Field
 					id="mdp-actuel"
-					label="Ton mot de passe actuel"
+					label="Mot de passe actuel"
 					autoComplete="current-password"
 					valeur={current}
 					onChange={setCurrent}
@@ -195,7 +186,8 @@ function PasswordForm({
 				/>
 				<Field
 					id="mdp-nouveau"
-					label="Ton nouveau mot de passe"
+					label="Nouveau mot de passe"
+					hint="8 caractères minimum"
 					autoComplete="new-password"
 					valeur={password}
 					onChange={setPassword}
@@ -203,13 +195,13 @@ function PasswordForm({
 				/>
 				<Field
 					id="mdp-confirmation"
-					label="Retape ton nouveau mot de passe"
+					label="Retape le nouveau"
 					autoComplete="new-password"
 					valeur={confirmation}
 					onChange={setConfirmation}
 					disabled={pending}
 				/>
-				<p className="text-neutral-700 text-sm">8 caractères au moins.</p>
+				<p className="text-sm">Tes autres appareils seront déconnectés.</p>
 				<div role="alert">
 					{message ? <p className="rounded-md bg-red-50 p-3 text-red-800 text-sm">{message}</p> : null}
 				</div>
@@ -220,7 +212,7 @@ function PasswordForm({
 						aria-busy={pending}
 						className={`${BUTTON} bg-indigo-900 text-white disabled:cursor-not-allowed disabled:opacity-60`}
 					>
-						{pending ? 'Enregistrement…' : 'Changer mon mot de passe'}
+						{pending ? 'Enregistrement…' : 'Enregistrer'}
 					</button>
 				</div>
 			</form>
@@ -231,6 +223,7 @@ function PasswordForm({
 function Field({
 	id,
 	label,
+	hint,
 	autoComplete,
 	valeur,
 	onChange,
@@ -238,6 +231,7 @@ function Field({
 }: {
 	id: string
 	label: string
+	hint?: string
 	autoComplete: string
 	valeur: string
 	onChange: (valeur: string) => void
@@ -256,8 +250,14 @@ function Field({
 				value={valeur}
 				disabled={disabled}
 				onChange={evenement => onChange(evenement.target.value)}
+				aria-describedby={hint ? `${id}-aide` : undefined}
 				className={INPUT}
 			/>
+			{hint ? (
+				<p id={`${id}-aide`} className="text-neutral-700 text-sm">
+					{hint}
+				</p>
+			) : null}
 		</div>
 	)
 }

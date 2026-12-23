@@ -41,9 +41,13 @@ test.describe('138 : où en est le profil', { tag: '@mobile' }, () => {
 		const block = page.getByTestId('avancement')
 		await expect(block).toHaveAttribute('data-etat', 'vide')
 		await expect(block).toHaveAttribute('data-statut', 'draft')
-		await expect(page.getByTestId('avancement-score')).toHaveText(/^Ton profil est rempli à \d+ %$/)
-		await expect(page.getByTestId('brouillon-pastille')).toHaveText('En brouillon')
-		await expect(page.getByTestId('avancement-consequence')).toContainText('Les clientes ne la voient pas encore.')
+		await expect(page.getByTestId('avancement-score')).toHaveText(/^Profil rempli à \d+ %$/)
+		await expect(block.getByRole('heading', { level: 2 })).toHaveText('Ta page est en brouillon')
+		// One thing to do is shown; the list is folded.
+		await expect(page.getByTestId('prochaine-etape')).toHaveText('Choisis ta spécialité')
+		await expect(block.locator('li').first()).toBeHidden()
+		await block.getByText('Tout ce qui manque (13)').click()
+		await expect(block.locator('li').first()).toBeVisible()
 		await expect(block.locator('li')).toHaveCount(13)
 		await expect(block.locator('[aria-labelledby="avancement-requis"] li')).toHaveCount(4)
 		// What only Google asks for is told apart, as optional: a description, a price, photos.
@@ -57,7 +61,7 @@ test.describe('138 : où en est le profil', { tag: '@mobile' }, () => {
 		await expect(page.getByTestId('modifier-mon-profil')).toHaveAttribute('href', '/auth/apercu-profil?mode=edition')
 
 		// A point leads to its block of the edit mode.
-		await block.getByRole('link', { name: 'Ajoute ta photo principale.' }).click()
+		await block.getByRole('link', { name: 'Ajoute ta photo' }).click()
 		await expect(page).toHaveURL(/\/auth\/apercu-profil\?mode=edition#bloc-photo$/)
 		await expect(page.locator('#bloc-photo')).toBeVisible()
 	})
@@ -81,12 +85,14 @@ test.describe('138 : où en est le profil', { tag: '@mobile' }, () => {
 		await expect(required).toHaveCount(4)
 		await expect(forGoogle).toHaveCount(2)
 		await expect(page.getByTestId('avancement-score')).not.toHaveText(before)
-		await expect(page.getByTestId('avancement').getByRole('link', { name: /^Écris ta description/ })).toHaveCount(0)
+		await expect(
+			page.getByTestId('avancement').getByRole('link', { name: /^Écris ta description/, includeHidden: true })
+		).toHaveCount(0)
 	})
 })
 
 test.describe('1073 : « Mon espace » est un tableau de bord', { tag: '@mobile' }, () => {
-	test('les deux boutons, le statut, l’avancement, puis le compte, sans défilement de côté, avec des cibles de 44 px', async ({
+	test('les deux boutons, l’état de la page, la disponibilité, puis le compte, sans défilement de côté, avec des cibles de 44 px', async ({
 		context,
 		page,
 	}) => {
@@ -143,7 +149,7 @@ test.describe('292 : le vrai statut, masqué ou en pause', { tag: '@mobile' }, (
 		return { payload, id: sheet.id }
 	}
 
-	test('masquée par l’équipe : le motif, l’adresse, la jauge grise, aucune promesse fausse', async ({
+	test('masquée par l’équipe : le motif, l’adresse, aucune jauge, aucune promesse fausse', async ({
 		context,
 		page,
 	}) => {
@@ -165,17 +171,17 @@ test.describe('292 : le vrai statut, masqué ou en pause', { tag: '@mobile' }, (
 
 		const block = page.getByTestId('avancement')
 		await expect(block).toHaveAttribute('data-etat', 'masque')
-		await expect(block).toContainText('Ta page est masquée par l’équipe My Makeup : elle n’est plus visible.')
+		await expect(block).toContainText('L’équipe a masqué ta page')
 		await expect(block).toContainText('Motif : Photos sans rapport avec le maquillage.')
 		await expect(block.getByRole('link', { name: 'contact@my-makeup.fr' })).toBeVisible()
 		await expect(block).not.toContainText(/publiable|apparaît dans la recherche|indexe/)
-		await expect(block.getByRole('progressbar')).toHaveAttribute('data-grise', 'true')
+		await expect(block.getByRole('progressbar')).toHaveCount(0)
 		await page.screenshot({ path: test.info().outputPath('avancement-masque.png') })
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 		expect(await violationsSevere(page)).toEqual([])
 	})
 
-	test('en pause : une phrase, et « Reprendre les demandes » remet la disponibilité', async ({ context, page }) => {
+	test('en pause : une phrase, et l’interrupteur remet la disponibilité', async ({ context, page }) => {
 		const account = await createAccount('maquilleuse')
 		created.push(Number(account.id))
 		const { payload, id } = await profileOf(account.id)
@@ -188,26 +194,25 @@ test.describe('292 : le vrai statut, masqué ou en pause', { tag: '@mobile' }, (
 		await page.goto('/auth/profil')
 
 		const block = page.getByTestId('avancement')
-		await expect(page.getByTestId('avancement-pause')).toHaveText(
-			'Tu es en pause : ta page reste en ligne, mais tu n’apparais pas dans la recherche.'
-		)
+		const outOfSearch = block.getByText('Tu n’apparais plus dans la recherche.', { exact: true })
+		await expect(outOfSearch).toBeVisible()
 		await page.screenshot({ path: test.info().outputPath('avancement-pause.png') })
-		const button = block.getByRole('button', { name: 'Reprendre les demandes' })
+		const button = block.getByRole('switch', { name: 'Je suis disponible' })
 		const box = await button.boundingBox()
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
 		if (test.info().project.name === 'mobile') await button.tap()
 		else await button.click()
 
-		await expect(block.getByRole('status')).toContainText('Tu as repris les demandes')
-		await expect(block.getByRole('button', { name: 'Reprendre les demandes' })).toHaveCount(0)
-		await expect(page.getByTestId('avancement-pause')).toHaveCount(0)
+		await expect(block.getByRole('status')).toContainText('Tu es disponible')
+		await expect(button).toHaveAttribute('aria-checked', 'true')
+		await expect(outOfSearch).toHaveCount(0)
 		const stored = await payload.findByID({ collection: 'profiles', id, depth: 0 })
 		expect(stored.available).toBe(true)
 		expect(await violationsSevere(page)).toEqual([])
 	})
 })
 
-test.describe('306 : la jauge honnête et « Ta page est en ligne ! »', { tag: '@mobile' }, () => {
+test.describe('306 : la jauge honnête et l’adresse de la page en ligne', { tag: '@mobile' }, () => {
 	const CITY = { name: 'Lille', inseeCode: '59350' } as const
 
 	/** A profile with the four conditions, a description and a priced offer, but the contact channel when `contact` is false. */
@@ -252,12 +257,9 @@ test.describe('306 : la jauge honnête et « Ta page est en ligne ! »', { tag: 
 		await expect(page.getByTestId('page-en-ligne')).toHaveCount(0)
 
 		// « En brouillon » (decision of 23/10/2026): plain words, what is missing, a link of 44 px to the block.
-		await expect(page.getByTestId('brouillon-pastille')).toHaveText('En brouillon')
-		await expect(page.getByTestId('avancement-consequence')).toContainText('Les clientes ne la voient pas encore.')
-		const completeLink = page
-			.getByTestId('avancement')
-			.locator('[aria-labelledby="avancement-requis"]')
-			.getByRole('link', { name: /moyen de te contacter/ })
+		await expect(page.getByRole('heading', { name: 'Ta page est en brouillon' })).toBeVisible()
+		const completeLink = page.getByTestId('prochaine-etape')
+		await expect(completeLink).toHaveText('Ajoute un réseau ou ton site')
 		expect((await completeLink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 		await page.getByTestId('avancement').screenshot({ path: test.info().outputPath('brouillon.png') })
@@ -268,7 +270,7 @@ test.describe('306 : la jauge honnête et « Ta page est en ligne ! »', { tag: 
 		await expect(page.locator('#bloc-networks')).toBeVisible()
 	})
 
-	test('quatre indispensables : 4/4, la carte donne l’adresse exacte, copie le lien et annonce « Lien copié »', async ({
+	test('quatre indispensables : la carte donne l’adresse exacte, copie le lien et annonce « Lien copié »', async ({
 		context,
 		page,
 	}) => {
@@ -277,13 +279,10 @@ test.describe('306 : la jauge honnête et « Ta page est en ligne ! »', { tag: 
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toHaveAttribute('data-statut', 'visible')
-		await expect(page.getByTestId('statut-pastille')).toHaveText('Visible')
-		await expect(page.getByTestId('brouillon-pastille')).toHaveCount(0)
+		await expect(page.getByRole('heading', { name: 'Ta page est en ligne' })).toBeVisible()
 		const card = page.getByTestId('page-en-ligne')
-		await expect(card.getByRole('heading', { name: 'Ta page est en ligne !' })).toBeVisible()
 		const address = `https://my-makeup.fr/profil/${slug}`
 		await expect(card.getByTestId('page-en-ligne-adresse')).toHaveText(address)
-		await expect(page.getByTestId('avancement-consequence')).toContainText('Google peut la trouver')
 
 		await page.waitForLoadState('networkidle')
 		const copy = card.getByRole('button', { name: 'Copier le lien' })
@@ -296,7 +295,7 @@ test.describe('306 : la jauge honnête et « Ta page est en ligne ! »', { tag: 
 		const hasShare = await page.evaluate(() => typeof navigator.share === 'function')
 		await expect(card.getByRole('button', { name: 'Partager' })).toHaveCount(hasShare ? 1 : 0)
 
-		await card.getByText('Ajouter le lien à ma bio Instagram : comment faire').click()
+		await card.getByText('Mettre le lien sur Instagram').click()
 		await expect(card.getByRole('listitem').first()).toBeVisible()
 		await page.screenshot({ path: test.info().outputPath('page-en-ligne.png') })
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -310,6 +309,6 @@ test.describe('306 : la jauge honnête et « Ta page est en ligne ! »', { tag: 
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toHaveAttribute('data-etat', 'masque')
 		await expect(page.getByTestId('page-en-ligne')).toHaveCount(0)
-		await expect(page.getByTestId('brouillon-pastille')).toHaveCount(0)
+		await expect(page.getByTestId('avancement').getByText(/brouillon/)).toHaveCount(0)
 	})
 })

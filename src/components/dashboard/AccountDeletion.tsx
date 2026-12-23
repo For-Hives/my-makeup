@@ -10,6 +10,7 @@ import {
 	type DeletionValues,
 } from '@/lib/dashboard/deletion-confirmation'
 import { EditingPanel } from './EditingPanel'
+import { ROW } from './overview/card'
 
 export type DeletionUpload = (valeurs: DeletionValues) => Promise<DeletionResult>
 
@@ -41,38 +42,24 @@ export function AccountDeletion({
 	const trigger = useRef<HTMLButtonElement>(null)
 
 	return (
-		<section
-			aria-labelledby="supprimer-mon-compte"
-			data-testid="zone-suppression"
-			className="reveal w-full min-w-0 rounded-[22px] border border-[#E6DCD5] bg-white p-5 text-[#1A1417] sm:p-6"
-		>
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="flex min-w-0 flex-col gap-1">
-					<h2 id="supprimer-mon-compte" className="font-bold text-neutral-800 text-xl">
-						Supprimer mon compte
-					</h2>
-					<p className="text-neutral-700 text-sm">
-						Ton compte, ton profil et toutes tes photos sont supprimés pour toujours.
-					</p>
-				</div>
-				<button
-					ref={trigger}
-					type="button"
-					aria-haspopup="dialog"
-					onClick={() => setOpen(true)}
-					// Held down, Enter repeats: it opens the dialog once.
-					onKeyDown={evenement => {
-						if (evenement.repeat) evenement.preventDefault()
-					}}
-					className={`${BUTTON} border border-red-700 bg-white text-red-800`}
-				>
-					Supprimer mon compte
-				</button>
-			</div>
+		<div data-testid="zone-suppression">
+			<button
+				ref={trigger}
+				type="button"
+				aria-haspopup="dialog"
+				onClick={() => setOpen(true)}
+				// Held down, Enter repeats: it opens the dialog once.
+				onKeyDown={evenement => {
+					if (evenement.repeat) evenement.preventDefault()
+				}}
+				className={`${ROW} text-red-800`}
+			>
+				Supprimer mon compte
+			</button>
 			{open ? (
 				<DeletionForm mode={mode} envoyer={envoyer} aller={aller} retour={trigger} onFermer={() => setOpen(false)} />
 			) : null}
-		</section>
+		</div>
 	)
 }
 
@@ -135,13 +122,10 @@ function DeletionForm({
 				}}
 				className="flex flex-col gap-4"
 			>
-				<p className="text-sm">
-					Ton compte, ton profil et toutes tes photos seront supprimés pour toujours. Ta page publique disparaît tout de
-					suite. Cette action est irréversible.
-				</p>
+				<p className="text-sm">Ton compte, ta page et toutes tes photos seront supprimés pour toujours.</p>
 				<div className="flex flex-col gap-1">
 					<label htmlFor="suppression-confirmation" className="font-medium text-sm">
-						{byEmail ? 'Retape l’adresse email de ton compte pour confirmer' : 'Retape ton mot de passe pour confirmer'}
+						{byEmail ? 'Retape ton adresse email pour confirmer' : 'Retape ton mot de passe pour confirmer'}
 					</label>
 					<input
 						id="suppression-confirmation"
@@ -167,7 +151,7 @@ function DeletionForm({
 						aria-busy={pending}
 						className={`${BUTTON} bg-red-700 text-white disabled:cursor-not-allowed disabled:opacity-60`}
 					>
-						{pending ? 'Suppression…' : 'Supprimer définitivement mon compte'}
+						{pending ? 'Suppression…' : 'Supprimer définitivement'}
 					</button>
 				</div>
 			</form>

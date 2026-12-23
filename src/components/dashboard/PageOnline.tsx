@@ -1,27 +1,24 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { ACTION, SECONDARY, SUMMARY } from './overview/card'
 
 /** What she reads once the address is on the clipboard. */
 export const COPIED_TEXT = 'Lien copié'
 
 /** What she reads when the browser refuses the copy: she can still select the address by hand. */
-export const COPY_FAILURE_TEXT = 'Impossible de copier le lien : sélectionne-le et copie-le à la main.'
+export const COPY_FAILURE_TEXT = 'Copie impossible. Sélectionne le lien.'
 
-const BUTTON =
-	'inline-flex min-h-11 items-center justify-center rounded-md border border-green-800 px-4 py-2 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-800'
-
-/** The steps of « Ajouter le lien à ma bio Instagram », in the order she does them on her phone. */
+/** The steps of « Mettre le lien sur Instagram », in the order she does them on her phone. */
 export const INSTAGRAM_STEPS = [
-	'Copie ton lien avec le bouton « Copier le lien » ci-dessus.',
-	'Ouvre Instagram, va sur ton profil et appuie sur « Modifier le profil ».',
-	'Appuie sur « Liens », puis sur « Ajouter un lien externe ».',
-	'Colle ton lien, appuie sur « OK », puis enregistre.',
+	'Copie ton lien.',
+	'Sur Instagram, « Modifier le profil ».',
+	'« Liens », puis « Ajouter un lien externe ».',
+	'Colle, puis enregistre.',
 ] as const
 
 /**
- * The card « Ta page est en ligne ! » (ticket 306), shown by the page when her profile became publishable:
- * her address in clear, a button that copies it, a button that shares it through the share sheet of the
+ * The address of her page (ticket 306), in the card that says it is online: the address in clear, a button that copies it, a button that shares it through the share sheet of the
  * phone (only where the browser has one), and how to put it in her Instagram bio.
  *
  * The clipboard is a place a browser may refuse: the call is wrapped, and a failure is said. The
@@ -57,41 +54,31 @@ export function PageOnline({ adresse }: { adresse: string }) {
 	}
 
 	return (
-		<section
-			aria-labelledby="page-en-ligne-titre"
-			data-testid="page-en-ligne"
-			className="reveal w-full min-w-0 rounded-[22px] border border-[#2F6B4F] bg-[#EAF4EE] p-5 text-[#1A1417] sm:p-6"
-		>
-			<h2 id="page-en-ligne-titre" className="font-bold text-neutral-800 text-xl">
-				Ta page est en ligne !
-			</h2>
-			<p className="mt-2">Voici son adresse, à donner aux clientes :</p>
-			<p data-testid="page-en-ligne-adresse" className="mt-2 break-all rounded-md bg-white p-3 font-medium">
+		<div data-testid="page-en-ligne" className="mt-4">
+			<p data-testid="page-en-ligne-adresse" className={`break-all text-sm ${SECONDARY}`}>
 				{adresse}
 			</p>
-			<div className="mt-3 flex flex-wrap gap-3">
-				<button type="button" onClick={() => void copy()} className={`${BUTTON} bg-green-800 text-white`}>
+			<div className="mt-2 flex flex-wrap items-center gap-2">
+				<button type="button" onClick={() => void copy()} className={ACTION}>
 					Copier le lien
 				</button>
 				{canShare ? (
-					<button type="button" onClick={() => void share()} className={`${BUTTON} bg-white text-green-900`}>
+					<button type="button" onClick={() => void share()} className={ACTION}>
 						Partager
 					</button>
 				) : null}
+				<p role="status" data-testid="page-en-ligne-statut" className="text-sm">
+					{status}
+				</p>
 			</div>
-			<p role="status" data-testid="page-en-ligne-statut" className="mt-2 min-h-6 text-green-900 text-sm">
-				{status}
-			</p>
-			<details className="mt-2">
-				<summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline">
-					Ajouter le lien à ma bio Instagram : comment faire
-				</summary>
-				<ol className="mt-2 list-decimal space-y-1 pl-6">
+			<details>
+				<summary className={SUMMARY}>Mettre le lien sur Instagram</summary>
+				<ol className="list-decimal space-y-1 pt-1 pb-3 pl-6">
 					{INSTAGRAM_STEPS.map(step => (
 						<li key={step}>{step}</li>
 					))}
 				</ol>
 			</details>
-		</section>
+		</div>
 	)
 }

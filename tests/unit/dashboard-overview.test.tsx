@@ -33,10 +33,11 @@ describe('le statut du profil', () => {
 	})
 
 	test('publiable mais pas indexable : visible, et Google est dit à part', () => {
-		const status = overviewStatus(profileProgress({ ...PUBLISHABLE, description: 'Court.', serviceOffers: [] }))
-		expect(status.code).toBe('visible')
-		expect(status.text).toContain('Google')
-		expect(status.text).not.toContain('Google peut la trouver')
+		const progress = profileProgress({ ...PUBLISHABLE, description: 'Court.', serviceOffers: [] })
+		expect(overviewStatus(progress).code).toBe('visible')
+		const html = renderToStaticMarkup(<OverviewStatus progress={progress} />)
+		expect(html).toContain('Pour que Google te trouve')
+		expect(renderToStaticMarkup(<OverviewStatus progress={profileProgress(PUBLISHABLE)} />)).not.toContain('Google')
 	})
 
 	test('vide ou incomplet : en brouillon', () => {
@@ -45,20 +46,27 @@ describe('le statut du profil', () => {
 	})
 
 	test('masqué par l’équipe : le motif, jamais « visible »', () => {
-		const status = overviewStatus(profileProgress({ ...PUBLISHABLE, status: 'hidden', reason: 'Photos hors sujet.' }))
-		expect(status.code).toBe('hidden')
-		expect(`${status.title} ${status.text}`).toContain('Photos hors sujet.')
-		expect(`${status.title} ${status.text}`).not.toMatch(/visible de toutes|publiable/)
+		const progress = profileProgress({ ...PUBLISHABLE, status: 'hidden', reason: 'Photos hors sujet.' })
+		expect(overviewStatus(progress)).toMatchObject({ code: 'hidden', title: 'L’équipe a masqué ta page' })
+		const html = renderToStaticMarkup(<OverviewStatus progress={progress} />)
+		expect(html).toContain('Photos hors sujet.')
+		expect(html).not.toMatch(/est en ligne|publiable/)
 	})
 
 	test('en pause : la page reste visible, la recherche l’écarte', () => {
 		const status = overviewStatus(profileProgress({ ...PUBLISHABLE, available: false }))
-		expect(status).toMatchObject({ code: 'visible', paused: true })
+		expect(status).toMatchObject({ code: 'visible', title: 'Tu es en pause', paused: true })
 	})
 })
 
 describe('l’avancement', () => {
-	const missing = (requis: boolean, google = false): Missing => ({ critere: 'description', texte: '', requis, google })
+	const missing = (requis: boolean, google = false): Missing => ({
+		critere: 'description',
+		texte: '',
+		action: '',
+		requis,
+		google,
+	})
 
 	test('le pourcentage de la règle unique, jamais 100 % tant qu’un point indispensable manque', () => {
 		expect(gaugePercent(profileProgress(PUBLISHABLE))).toBe(profileProgress(PUBLISHABLE).pourcentage)
@@ -73,7 +81,7 @@ describe('l’avancement', () => {
 describe('la liste de ce qui manque', () => {
 	test('chaque point mène au bloc de l’édition qui le complète', () => {
 		const html = renderToStaticMarkup(<OverviewStatus progress={profileProgress({ id: 2 })} />)
-		expect(html).toContain('Ton profil est rempli à ')
+		expect(html).toContain('Profil rempli à ')
 		for (const criterion of CRITERIA) {
 			const block = CRITERION_BLOCK[criterion]
 			expect(html).toContain(`href="${editPath()}#${blockAnchor(block)}"`)

@@ -16,8 +16,7 @@ import { openWindow } from '../support/dom-react'
 const jsdomWindow = openWindow()
 
 /** The summary of her space, as the page draws it. */
-const panel = (progress: Progress, resume?: (valeurs: { disponible: boolean }) => Promise<never>) =>
-	jsdomWindow.monter(<OverviewStatus progress={progress} {...(resume ? { resume: resume as never } : {})} />)
+const panel = (progress: Progress) => jsdomWindow.monter(<OverviewStatus progress={progress} />)
 
 const DESCRIPTION = 'Maquilleuse fictive. '.repeat(12)
 
@@ -103,9 +102,7 @@ describe('U04-U06 : actif mais pas publiable, les manques exacts', () => {
 		expect(a.consequence).toContain('Google')
 		expect(a.consequence).toContain('100 caractères')
 		expect(a.consequence).not.toContain('Google peut maintenant te trouver')
-		const state = overviewStatus(a)
-		expect(state.code).toBe('visible')
-		expect(state.text).toContain('Pour que Google la trouve aussi')
+		expect(overviewStatus(a).code).toBe('visible')
 		expect(gaugePercent(a)).toBeLessThan(100)
 	})
 
@@ -210,7 +207,7 @@ describe('U08 : aucun calcul propre à la page, les cas partagés avec l’ancie
 describe('le panneau affiché', () => {
 	test('pourcentage, barre de progression et liens vers les blocs', async () => {
 		const zone = await panel(profileProgress({ id: 2 }))
-		expect(zone.querySelector('[data-testid="avancement-score"]')?.textContent).toBe('Ton profil est rempli à 0 %')
+		expect(zone.querySelector('[data-testid="avancement-score"]')?.textContent).toBe('Profil rempli à 0 %')
 		expect(zone.textContent).not.toContain('null')
 		const bar = zone.querySelector('[role="progressbar"]')
 		expect(bar?.getAttribute('aria-valuenow')).toBe('0')
@@ -226,7 +223,27 @@ describe('le panneau affiché', () => {
 		const zone = await panel(profileProgress(FULL))
 		expect(zone.querySelectorAll('a')).toHaveLength(0)
 		expect(zone.querySelector('[data-etat="publiable"]')).not.toBeNull()
-		expect(zone.querySelector('[data-testid="brouillon-pastille"]')).toBeNull()
+		expect(zone.querySelector('h2')?.textContent).toBe('Ta page est en ligne')
+	})
+
+	test('une seule prochaine étape, l’indispensable d’abord ; le reste est replié', async () => {
+		const zone = await panel(profileProgress({ id: 2 }))
+		const visible = [...zone.querySelectorAll('a')].filter(link => link.closest('details') === null)
+		expect(visible.map(link => [link.textContent, link.getAttribute('href')])).toEqual([
+			['Choisis ta spécialité', editBlockHref('identity')],
+		])
+		expect(zone.querySelector('details')?.open).toBe(false)
+		expect(zone.querySelector('summary')?.textContent).toBe('Tout ce qui manque (13)')
+	})
+
+	test('chaque action tient en peu de mots', () => {
+		for (const profile of [
+			{ id: 2 },
+			{ ...FULL, description: 'Court.' },
+			{ ...FULL, gallery: [], serviceOffers: [{}] },
+		])
+			for (const point of profileProgress(profile as DashboardProfile).manques)
+				expect(point.action.split(' ').length, point.action).toBeLessThanOrEqual(8)
 	})
 })
 
@@ -251,9 +268,9 @@ describe('306 : la jauge compte d’abord les quatre indispensables, les bonus �
 		expect(progress.essentials).toEqual({ done: 3, total: 4 })
 		expect(pageIsOnline(progress)).toBe(false)
 		const zone = await panel(progress)
-		expect(
-			[...zone.querySelectorAll('li[data-critere] a')].map(link => link.closest('li')?.getAttribute('data-critere'))
-		).toEqual(['reseaux'])
+		expect([...zone.querySelectorAll('[data-critere]')].map(link => link.getAttribute('data-critere'))).toEqual([
+			'reseaux',
+		])
 	})
 
 	test('les bonus ne comptent pas dans les quatre, et les quatre ne comptent pas dans les bonus', () => {
@@ -310,7 +327,7 @@ describe('291 : un profil listé sans moyen de contact passe après les autres',
 	test('le panneau dit la phrase et mène au bloc des coordonnées', async () => {
 		const zone = await panel(profileProgress(NO_CONTACT))
 		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
-		expect(notice?.textContent).toContain('Sans moyen de contact, ton profil passe après les autres dans la recherche.')
+		expect(notice?.textContent).toContain('Sans contact, tu passes après les autres.')
 		expect(notice?.querySelector('a')?.getAttribute('href')).toBe(editBlockHref('contacts'))
 	})
 
@@ -331,7 +348,7 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 		expect(progress.etat).toBe('masque')
 		expect(progress.reason).toBe(REASON)
 		const said = `${progress.titre} ${progress.consequence}`
-		expect(said).toContain('Ta page est masquée par l’équipe My Makeup : elle n’est plus visible.')
+		expect(said).toContain('L’équipe a masqué ta page')
 		expect(said).toContain(`Motif : ${REASON}`)
 		expect(said).not.toMatch(FORBIDDEN)
 	})
@@ -339,9 +356,9 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 	test('suspendue (issue 1005) : le mot « suspendue » et le motif, le même effet', () => {
 		const progress = profileProgress({ ...HIDDEN, moderationAction: 'suspend' })
 		expect(progress.etat).toBe('masque')
-		expect(progress.titre).toBe('Ta page est suspendue par l’équipe My Makeup : elle n’est plus visible.')
+		expect(progress.titre).toBe('L’équipe a suspendu ta page')
 		expect(progress.consequence).toContain(`Motif : ${REASON}`)
-		expect(profileProgress({ ...HIDDEN, moderationAction: 'hide' }).titre).toContain('masquée')
+		expect(profileProgress({ ...HIDDEN, moderationAction: 'hide' }).titre).toContain('masqué')
 	})
 
 	test('masquée sans motif : pas de ligne « Motif » vide', () => {
@@ -383,45 +400,21 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 		expect(progress.etat).toBe('vide')
 	})
 
-	test('le panneau masqué : motif, adresse pour en parler, jauge grisée, pas de liste « publiable »', async () => {
+	test('le panneau masqué : motif, adresse pour en parler, aucune jauge, pas de liste « publiable »', async () => {
 		const zone = await panel(profileProgress(HIDDEN))
 		expect(zone.querySelector('[data-etat="masque"]')).not.toBeNull()
 		expect(zone.textContent).toContain(REASON)
 		expect(zone.textContent).not.toMatch(FORBIDDEN)
 		expect(zone.querySelector('a[href^="mailto:"]')).not.toBeNull()
-		expect(zone.querySelector('[role="progressbar"]')?.getAttribute('data-grise')).toBe('true')
+		expect(zone.querySelector('[role="progressbar"]')).toBeNull()
+		expect(zone.querySelector('[data-critere]')).toBeNull()
 		expect(zone.querySelector('[data-testid="avancement-sans-contact"]')).toBeNull()
 		expect(zone.querySelector('button')).toBeNull()
 	})
 
-	test('« Reprendre les demandes » remet la disponibilité et annonce le résultat', async () => {
-		const sent: unknown[] = []
-		const resume = async (valeurs: { disponible: boolean }) => {
-			sent.push(valeurs)
-			return { ok: true as const, valeurs }
-		}
-		const zone = await panel(profileProgress(PAUSED), resume as never)
-		const status = zone.querySelector('[role="status"]')
-		expect(status?.textContent).toBe('')
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Reprendre les demandes'))
-		await jsdomWindow.attendre(() => (status?.textContent ?? '') !== '')
-		expect(sent).toEqual([{ disponible: true }])
-		expect(status?.textContent).toContain('Tu as repris les demandes')
-	})
-
-	test('« Reprendre les demandes » : l’échec est dit et le bouton reste', async () => {
-		const fail = async () => ({ ok: false as const, message: 'Enregistrement impossible.' })
-		const zone = await panel(profileProgress(PAUSED), fail as never)
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Reprendre les demandes'))
-		await jsdomWindow.attendre(() => zone.textContent?.includes('Enregistrement impossible.') === true)
-		expect(jsdomWindow.bouton('Reprendre les demandes')).not.toBeNull()
-	})
-
-	test('pas de bouton quand la maquilleuse est disponible', async () => {
-		const zone = await panel(profileProgress(FULL), (async (v: { disponible: boolean }) => ({
-			ok: true,
-			valeurs: v,
-		})) as never)
+	test('en pause : le titre le dit, sans second bouton que l’interrupteur', async () => {
+		const zone = await panel(profileProgress(PAUSED))
+		expect(zone.querySelector('h2')?.textContent).toBe('Tu es en pause')
 		expect(zone.querySelector('button')).toBeNull()
 	})
 })

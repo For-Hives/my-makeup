@@ -57,17 +57,17 @@ test.describe('999 : changer mon mot de passe', { tag: '@mobile' }, () => {
 			.evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().height < 44).length)
 		expect(small).toBe(0)
 
-		await page.getByLabel('Ton mot de passe actuel', { exact: true }).fill('pas-le-bon-mot-de-passe')
-		await page.getByLabel('Ton nouveau mot de passe', { exact: true }).fill(NEXT)
-		await page.getByLabel('Retape ton nouveau mot de passe').fill(NEXT)
-		await page.getByRole('dialog').getByRole('button', { name: 'Changer mon mot de passe' }).click()
+		await page.getByLabel('Mot de passe actuel', { exact: true }).fill('pas-le-bon-mot-de-passe')
+		await page.getByLabel('Nouveau mot de passe', { exact: true }).fill(NEXT)
+		await page.getByLabel('Retape le nouveau').fill(NEXT)
+		await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
 		await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Ce n’est pas ton mot de passe actuel')
 		await otherPage.reload()
 		await expect(otherPage.getByTestId('zone-mot-de-passe')).toBeVisible()
 
-		await page.getByLabel('Ton mot de passe actuel', { exact: true }).fill(CURRENT)
-		await page.getByRole('dialog').getByRole('button', { name: 'Changer mon mot de passe' }).click()
-		await expect(page.getByTestId('mot-de-passe-statut')).toContainText('Ton mot de passe est changé')
+		await page.getByLabel('Mot de passe actuel', { exact: true }).fill(CURRENT)
+		await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click()
+		await expect(page.getByTestId('mot-de-passe-statut')).toContainText('Mot de passe changé')
 		await expect(page.getByRole('dialog')).toHaveCount(0)
 
 		// This browser stays signed in; the other one is not.
@@ -93,7 +93,7 @@ test.describe('999 : changer mon mot de passe', { tag: '@mobile' }, () => {
 		await expect(page.getByRole('button', { name: 'Changer mon mot de passe' })).toHaveCount(0)
 		expect(await violationsSevere(page)).toEqual([])
 		await page.getByRole('button', { name: 'Définir un mot de passe' }).click()
-		await expect(page.getByTestId('mot-de-passe-statut')).toContainText('Un email avec un lien vient de partir')
+		await expect(page.getByTestId('mot-de-passe-statut')).toContainText('Email envoyé')
 		const mail = await waitMail({ pour: account.email, sujet: /Réinitialise ton mot de passe/ })
 		expect(mail.liens.map(link => new URL(link).pathname)).toContain('/auth/reinitialiser')
 	})

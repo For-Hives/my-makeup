@@ -60,7 +60,19 @@ describe('l’interrupteur', () => {
 
 		expect(calls).toEqual([{ disponible: false }])
 		expect(checked()).toBe('false')
-		expect(status()).toContain('n’apparaît plus dans la recherche')
+		expect(status()).toContain('tu n’apparais plus dans la recherche')
+	})
+
+	test('en pause, le même interrupteur reprend les demandes et l’annonce', async () => {
+		const calls: unknown[] = []
+		await mount(false, async valeurs => {
+			calls.push(valeurs)
+			return { ok: true, valeurs }
+		})
+		await jsdomWindow.cliquer(toggle())
+		expect(calls).toEqual([{ disponible: true }])
+		expect(checked()).toBe('true')
+		expect(status()).toContain('tu apparais dans la recherche')
 	})
 
 	test('E19 : le serveur peut stocker autre chose que ce qui était demandé, l’interrupteur suit le serveur', async () => {

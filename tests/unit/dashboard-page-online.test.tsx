@@ -29,13 +29,12 @@ describe('l’adresse publique', () => {
 	})
 })
 
-describe('la carte « Ta page est en ligne ! »', () => {
+describe('l’adresse de sa page', () => {
 	test('elle dit l’adresse exacte en clair et le comment faire pour Instagram', async () => {
 		const zone = await jsdomWindow.monter(<PageOnline adresse={ADDRESS} />)
-		expect(zone.querySelector('h2')?.textContent).toBe('Ta page est en ligne !')
 		expect(zone.querySelector('[data-testid="page-en-ligne-adresse"]')?.textContent).toBe(ADDRESS)
 		const how = zone.querySelector('details')
-		expect(how?.querySelector('summary')?.textContent).toBe('Ajouter le lien à ma bio Instagram : comment faire')
+		expect(how?.querySelector('summary')?.textContent).toBe('Mettre le lien sur Instagram')
 		expect(how?.querySelectorAll('li')).toHaveLength(INSTAGRAM_STEPS.length)
 	})
 

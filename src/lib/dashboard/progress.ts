@@ -31,6 +31,8 @@ export interface Missing {
 	readonly critere: Criterion
 	/** What to do, in French. */
 	readonly texte: string
+	/** The same in a few words, for the button of her space. */
+	readonly action: string
 	/** True when the point stands between her profile and « publiable » (visible in the search). */
 	readonly requis: boolean
 	/**
@@ -81,7 +83,7 @@ export interface Progress {
 }
 
 /** What the space says to a listed artist who shows no way to reach her (ticket 291). */
-export const RANKED_LAST_TEXT = 'Sans moyen de contact, ton profil passe après les autres dans la recherche.'
+export const RANKED_LAST_TEXT = 'Sans contact, tu passes après les autres.'
 
 /** The four conditions of « publiable », in the display order of the criteria. */
 const ESSENTIAL_CONDITIONS = ['photoPrincipale', 'villeExploitable', 'specialite', 'canalDeContact'] as const
@@ -103,10 +105,8 @@ export type OverviewCode = 'visible' | 'draft' | 'hidden' | 'internal'
 
 export interface OverviewState {
 	readonly code: OverviewCode
-	/** In bold: where her page stands for a visitor. */
+	/** Where her page stands, in one line. */
 	readonly title: string
-	/** The sentence under it. */
-	readonly text: string
 	/** True when her page is visible but she set herself unavailable: the search leaves her out. */
 	readonly paused: boolean
 }
@@ -115,36 +115,24 @@ export interface OverviewState {
  * Where her page stands, for the summary of her space (issue 1073): visible to everyone, a draft, hidden by the team (with
  * its reason), or the team's own account. Worded from the reading of the single rule (`profileProgress`), never recomputed.
  */
-export function overviewStatus(
-	progress: Pick<Progress, 'etat' | 'titre' | 'consequence' | 'enPause' | 'indexable'>
-): OverviewState {
+export function overviewStatus(progress: Pick<Progress, 'etat' | 'titre' | 'enPause'>): OverviewState {
 	switch (progress.etat) {
 		case 'masque':
-			return { code: 'hidden', title: progress.titre, text: progress.consequence, paused: false }
+			return { code: 'hidden', title: progress.titre, paused: false }
 		case 'interne':
-			return { code: 'internal', title: progress.titre, text: progress.consequence, paused: false }
+			return { code: 'internal', title: progress.titre, paused: false }
 		case 'publiable':
-			return {
-				code: 'visible',
-				title: 'Ta page est visible de toutes',
-				text: progress.enPause
-					? progress.consequence
-					: progress.indexable
-						? 'Elle apparaît dans la recherche et Google peut la trouver.'
-						: 'Elle apparaît dans la recherche. Pour que Google la trouve aussi, complète les points ci-dessous.',
-				paused: progress.enPause,
-			}
+			return { code: 'visible', title: progress.enPause ? PAUSED_TITLE : progress.titre, paused: progress.enPause }
 		default:
-			return {
-				code: 'draft',
-				title: 'Ta page est en brouillon',
-				text: 'Les clientes ne la voient pas encore. Complète les points ci-dessous pour la publier.',
-				paused: progress.enPause,
-			}
+			return { code: 'draft', title: progress.titre, paused: progress.enPause }
 	}
 }
 
-/** True when the card « Ta page est en ligne ! » is shown: her page is publishable, so it is online (ticket 306). */
+/** True when a point stands between her page and « publiable »: her space then shows it as its main button. */
+export const hasRequiredStep = (progress: Pick<Progress, 'etat' | 'manques'>): boolean =>
+	progress.etat !== 'masque' && progress.manques.some(point => point.requis)
+
+/** True when her address is shown: her page is publishable, so it is online (ticket 306). */
 export const pageIsOnline = (avancement: Pick<Progress, 'etat'>): boolean => avancement.etat === 'publiable'
 
 const MISSING_TEXT: Record<Criterion, string> = {
@@ -162,6 +150,31 @@ const MISSING_TEXT: Record<Criterion, string> = {
 		'Ajoute un moyen de te contacter : un réseau, ton site, ou ton téléphone ou ton email affichés sur ton profil.',
 	langues: 'Ajoute au moins une langue.',
 	galerie: 'Ajoute des photos à ton portfolio : elles aident Google à te trouver.',
+}
+
+/** The same points in a few words, for her space: a button is read at a glance. */
+const ACTION: Record<Criterion, string> = {
+	nom: 'Ajoute ton nom',
+	specialite: 'Choisis ta spécialité',
+	nom_artiste: 'Ajoute ton nom d’artiste',
+	ville: 'Choisis ta ville',
+	description: `Écris ta description (${DESCRIPTION_MIN} caractères)`,
+	photo: 'Ajoute ta photo',
+	competences: 'Ajoute une compétence',
+	experiences: 'Ajoute une expérience',
+	formations: 'Ajoute une formation',
+	offres: 'Ajoute une prestation avec son prix',
+	reseaux: 'Ajoute un réseau ou ton site',
+	langues: 'Ajoute une langue',
+	galerie: 'Ajoute des photos de ton travail',
+}
+
+function actionText(critere: Criterion, absent: boolean, profil: DashboardProfile): string {
+	if (!absent && critere === 'description')
+		return `Allonge ta description (${descriptionLength(profil.description)}/${DESCRIPTION_MIN})`
+	if (!absent && critere === 'offres')
+		return `Mets un prix entre ${PRICE_MIN} et ${PRICE_MAX.toLocaleString('fr-FR')} €`
+	return ACTION[critere]
 }
 
 /** Which of the four conditions of « publiable » a criterion carries, when it carries one. */
@@ -201,15 +214,18 @@ function stateOf(lecture: Completeness): DisplayedState {
 }
 
 /** The title when the team suspended the page (issue 1005): same effect as hidden, another word. */
-const SUSPENDED_TITLE = 'Ta page est suspendue par l’équipe My Makeup : elle n’est plus visible.'
+const SUSPENDED_TITLE = 'L’équipe a suspendu ta page'
 
 const TITLES: Record<DisplayedState, string> = {
-	vide: 'Ton profil est vide',
-	incomplet: 'Ton profil n’est pas encore publiable',
-	publiable: 'Ton profil est publié',
-	interne: 'Compte interne My Makeup',
-	masque: 'Ta page est masquée par l’équipe My Makeup : elle n’est plus visible.',
+	vide: 'Ta page est en brouillon',
+	incomplet: 'Ta page est en brouillon',
+	publiable: 'Ta page est en ligne',
+	interne: 'Compte de l’équipe',
+	masque: 'L’équipe a masqué ta page',
 }
+
+/** The title of an online page she set on pause. */
+const PAUSED_TITLE = 'Tu es en pause'
 
 /** What the space says to a makeup artist who set herself unavailable (ticket 292): one sentence. */
 export const PAUSE_TEXT = 'Tu es en pause : ta page reste en ligne, mais tu n’apparais pas dans la recherche.'
@@ -249,7 +265,15 @@ export function profileProgress(profil: DashboardProfile): Progress {
 		const required = condition !== null && !reading.conditions[condition]
 		const google = googlePoint(critere, reading)
 		if (!(absent || required || google)) return []
-		return [{ critere, texte: missingText(critere, absent, profil), requis: required, google }]
+		return [
+			{
+				critere,
+				texte: missingText(critere, absent, profil),
+				action: actionText(critere, absent, profil),
+				requis: required,
+				google,
+			},
+		]
 	})
 	const hidden = profil.status === 'hidden'
 	const state: DisplayedState = hidden ? 'masque' : stateOf(reading)

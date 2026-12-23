@@ -52,7 +52,7 @@ function mount(mode: 'mot-de-passe' | 'email', envoyer: DeletionUpload, aller: (
 }
 const open = () => jsdomWindow.cliquer(jsdomWindow.bouton('Supprimer mon compte'))
 const dialogue = () => jsdomWindow.w.document.querySelector('[role="dialog"]')
-const confirm = () => jsdomWindow.bouton('Supprimer définitivement mon compte')
+const confirm = () => jsdomWindow.bouton('Supprimer définitivement')
 const alert = () => jsdomWindow.w.document.querySelector('[role="alert"]')?.textContent ?? ''
 
 describe('la fenêtre de suppression', () => {
@@ -73,7 +73,7 @@ describe('la fenêtre de suppression', () => {
 		await mount('email', async () => ({ ok: true }))
 		await open()
 
-		const field = jsdomWindow.champ('Retape l’adresse email de ton compte pour confirmer') as HTMLInputElement
+		const field = jsdomWindow.champ('Retape ton adresse email pour confirmer') as HTMLInputElement
 		expect(field.type).toBe('email')
 	})
 

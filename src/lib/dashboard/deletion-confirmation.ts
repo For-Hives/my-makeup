@@ -29,12 +29,12 @@ export interface DeletionValues extends Record<string, unknown> {
 }
 
 export const DELETION_MESSAGES = {
-	echec: 'La suppression n’a pas abouti : ton compte n’a pas été supprimé. Réessaie dans un instant.',
-	motDePasse: 'Ce n’est pas le bon mot de passe : ton compte n’a pas été supprimé.',
-	email: 'Ce n’est pas l’adresse email de ton compte : ton compte n’a pas été supprimé.',
-	freine: 'Trop d’essais. Réessaie dans quelques minutes : ton compte n’a pas été supprimé.',
-	session: 'Ta session a expiré : ton compte n’a pas été supprimé. Reconnecte-toi, puis recommence.',
-	stockage: 'Le stockage des photos ne répond pas : ton compte n’a pas été supprimé. Réessaie dans quelques minutes.',
+	echec: 'Ton compte n’est pas supprimé. Réessaie.',
+	motDePasse: 'Ce n’est pas le bon mot de passe.',
+	email: 'Ce n’est pas l’adresse email de ton compte.',
+	freine: 'Trop d’essais. Réessaie dans quelques minutes.',
+	session: 'Tu es déconnectée. Reconnecte-toi, puis recommence.',
+	stockage: 'Ton compte n’est pas supprimé. Réessaie dans quelques minutes.',
 } as const
 
 export type DeletionResult = { ok: true } | { ok: false; message: string; session?: 'expiree'; freine?: true }

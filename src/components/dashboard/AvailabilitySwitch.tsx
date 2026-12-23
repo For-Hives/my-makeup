@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { trackSave } from '@/lib/dashboard/analytics'
 import type { AvailabilityValues } from '@/lib/dashboard/availability'
 import { FAILURE_MESSAGE, type SaveResult } from '@/lib/dashboard/result'
+import { ROW } from './overview/card'
 
 export type AvailabilityUpload = (valeurs: AvailabilityValues) => Promise<SaveResult<AvailabilityValues>>
 
@@ -13,8 +14,8 @@ export type AvailabilityUpload = (valeurs: AvailabilityValues) => Promise<SaveRe
  * switch where it was and says so. While a save is under way the switch is locked, so a double
  * click or a held key sends one request; a held Space or Enter does not toggle it again.
  *
- * The state is also written on the card (« Disponible » / « Pas disponible en ce moment »), read
- * again from the database after a save: the switch never relies on colour alone.
+ * The place of the knob says the state, never the colour alone; the page writes what being
+ * unavailable costs her, read again from the database after a save.
  */
 export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolean; envoyer: AvailabilityUpload }) {
 	const [state, setState] = useState(disponible)
@@ -46,8 +47,8 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 				setState(result.valeurs.disponible)
 				setAnnouncement(
 					result.valeurs.disponible
-						? 'Tu es disponible : ton profil apparaît dans la recherche.'
-						: 'Tu es indisponible : ton profil n’apparaît plus dans la recherche.'
+						? 'Tu es disponible : tu apparais dans la recherche.'
+						: 'Tu es indisponible : tu n’apparais plus dans la recherche.'
 				)
 			} else {
 				setMessage(result.message)
@@ -59,7 +60,7 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 	}
 
 	return (
-		<div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:items-end">
+		<div>
 			<button
 				type="button"
 				role="switch"
@@ -71,7 +72,7 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 				onKeyDown={evenement => {
 					if (evenement.repeat) evenement.preventDefault()
 				}}
-				className="flex min-h-11 items-center gap-3 rounded-md border border-neutral-400 bg-white px-4 py-2 font-medium disabled:cursor-wait disabled:opacity-60"
+				className={`${ROW} justify-between gap-3 disabled:cursor-wait`}
 			>
 				<span>Je suis disponible</span>
 				<span
@@ -81,7 +82,7 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 					<span className="h-5 w-5 rounded-full bg-white" />
 				</span>
 			</button>
-			<p role="status" className="text-green-800 text-sm">
+			<p role="status" className="sr-only">
 				{announcement}
 			</p>
 			<div role="alert">
