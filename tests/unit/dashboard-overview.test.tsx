@@ -10,11 +10,14 @@ import { gaugePercent, type Missing, overviewStatus, profileProgress } from '@/l
 import { editPath } from '@/lib/direct-edit/edit-mode'
 import { CRITERIA } from '@/lib/profile/completeness'
 import { ANNECY } from '../support/completeness-cases'
+import { openWindow } from '../support/dom-react'
 
 /**
  * « Mon espace » is a summary (issue 1073): the status of her profile, how far it is filled, what misses with a link
  * to the block of the edit mode that completes it, her views, and no editor of her profile. Made-up values only.
  */
+
+const jsdomWindow = openWindow()
 
 const PUBLISHABLE: DashboardProfile = {
 	id: 1,
@@ -106,11 +109,11 @@ describe('la vérification du SIRET', () => {
 		['active', 'Affiché sur ta page'],
 		['ceased', 'Pas affiché : activité fermée. Vérifie ton SIRET.'],
 		['not-found', 'Pas affiché : SIRET introuvable.'],
-	] as const)('%s', (state, note) => {
+	] as const)('%s', async (state, note) => {
 		const siret = state === 'none' ? null : '732 829 320 00074'
-		const html = renderToStaticMarkup(<ActivitySummary view={{ siret, state, checkedOn: null }} />)
+		const zone = await jsdomWindow.monter(<ActivitySummary view={{ siret, state, checkedOn: null }} />)
 		const link = siret === null ? 'Ajouter mon SIRET' : 'Modifier mon SIRET'
-		expect(html.replace(/<[^>]+>/g, '')).toBe(`Badge « Activité vérifiée »${note}${link}`)
+		expect(zone.textContent).toBe(`Badge « Activité vérifiée »${note}${link}`)
 	})
 })
 
