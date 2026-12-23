@@ -911,7 +911,7 @@ export interface ActivityCheck {
   createdAt: string;
 }
 /**
- * Les idées, les problèmes et les témoignages envoyés depuis l’espace des maquilleuses. Un témoignage ne se cite que si l’accord est donné et n’est pas retiré, sous la signature indiquée, sans changer le sens du texte.
+ * Les idées, les problèmes et les témoignages envoyés depuis l’espace des maquilleuses. Un témoignage ne se cite que si l’accord est donné et n’est pas retiré, sur le site et les réseaux, jamais en publicité payante, sous la signature indiquée, sans changer le sens du texte.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "artist-feedback".
