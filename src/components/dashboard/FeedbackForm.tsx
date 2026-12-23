@@ -254,12 +254,12 @@ function Fields({
 									className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-700"
 								/>
 								<span>
-									My Makeup peut le publier sur son site et ses réseaux, signé{' '}
+									My Makeup peut le publier sur son site et ses réseaux, jamais en pub payante, signé{' '}
 									<span className="inline-block">« {quotedAs} »</span> (facultatif).
 								</span>
 							</label>
 							<p className={`flex flex-wrap items-center gap-x-2 pl-8 text-sm ${SECONDARY}`}>
-								<span id="aide-accord">Jamais en pub payante. Tu peux retirer ton accord ici.</span>
+								<span id="aide-accord">Tu peux retirer ton accord ici.</span>
 								<a href={POLICY} target="_blank" rel="noopener" className={LINK}>
 									En savoir plus
 									<span className="sr-only"> (nouvel onglet)</span>

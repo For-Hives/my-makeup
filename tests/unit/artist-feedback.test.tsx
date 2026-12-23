@@ -203,11 +203,11 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		await dom.cliquer(radio(zone, 'testimonial'))
 		expect(box(zone)?.checked).toBe(false)
 		expect(zone.textContent).toContain(
-			'My Makeup peut le publier sur son site et ses réseaux, signé « Léa, Annecy » (facultatif).'
+			'My Makeup peut le publier sur son site et ses réseaux, jamais en pub payante, signé « Léa, Annecy » (facultatif).'
 		)
-		// Said before she ticks it: never in a paid advertisement, and she can take it back.
+		// Said before she ticks it: she can take it back.
 		expect(zone.querySelector(`#${box(zone)?.getAttribute('aria-describedby')}`)?.textContent).toBe(
-			'Jamais en pub payante. Tu peux retirer ton accord ici.'
+			'Tu peux retirer ton accord ici.'
 		)
 		// Going away and back never leaves it ticked.
 		const ticked = box(zone)
