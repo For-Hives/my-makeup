@@ -9,6 +9,7 @@ import { ActivityChecks } from './collections/ActivityChecks'
 // Relative imports on purpose: this file is also loaded by the Payload CLI, outside of Next.
 import { Admins } from './collections/Admins'
 import { Articles } from './collections/Articles'
+import { ArtistFeedback } from './collections/ArtistFeedback'
 import { AuthEvents } from './collections/AuthEvents'
 import { ContactRequests } from './collections/ContactRequests'
 import { DeletedAccounts } from './collections/DeletedAccounts'
@@ -106,6 +107,7 @@ export default buildConfig({
 		ReminderStates,
 		QuoteRequests,
 		ActivityChecks,
+		ArtistFeedback,
 	],
 	// The site and the API share one origin: no other site may read this API from a browser.
 	cors: [],

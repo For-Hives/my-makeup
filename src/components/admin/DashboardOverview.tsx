@@ -32,7 +32,7 @@ const link = { display: 'inline-block', minHeight: 44, lineHeight: '44px' } as c
 export async function DashboardOverview({ payload, user }: ServerProps) {
 	const overview = await readOverview(payload, user)
 	if (overview === null) return null
-	const { profiles, unconfirmedAccounts, alerts, lastMessages, lastModerations } = overview
+	const { profiles, unconfirmedAccounts, alerts, feedback, lastMessages, lastModerations } = overview
 	const profileLink = (status: string) => `/admin/collections/profiles?where[status][equals]=${status}`
 	return (
 		<section
@@ -68,6 +68,12 @@ export async function DashboardOverview({ payload, user }: ServerProps) {
 					<h3 style={{ marginTop: 0 }}>Comptes</h3>
 					<a href="/admin/collections/pros?where[_verified][not_equals]=true" style={link}>
 						<strong data-testid="count-unconfirmed">{unconfirmedAccounts}</strong> non confirmés
+					</a>
+				</div>
+				<div style={card}>
+					<h3 style={{ marginTop: 0 }}>Avis des maquilleuses</h3>
+					<a href="/admin/collections/artist-feedback" style={link}>
+						<strong data-testid="count-feedback">{feedback}</strong> {feedback > 1 ? 'reçus' : 'reçu'}
 					</a>
 				</div>
 				<div style={card}>

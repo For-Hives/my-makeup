@@ -165,6 +165,15 @@ export const Pros: CollectionConfig<'pros'> = {
 			admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
 		},
 		{
+			// The invitation of her space to tell the team what she thinks: closed for good by « Non merci » or by a first
+			// message. Written by the server only (src/lib/feedback/save.ts).
+			name: 'feedbackInviteClosedAt',
+			label: 'Invitation à donner un avis, fermée le',
+			type: 'date',
+			access: { create: neverAllowed, update: neverAllowed },
+			admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
+		},
+		{
 			name: 'legacyProvider',
 			label: 'Fournisseur d’origine',
 			type: 'text',

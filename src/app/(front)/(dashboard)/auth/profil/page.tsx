@@ -4,6 +4,7 @@ import { AccountArrivalEvent } from '@/components/analytics/AccountFunnel'
 import { SignOutButtons } from '@/components/auth/SignOutButtons'
 import { AccountDeletion } from '@/components/dashboard/AccountDeletion'
 import { AvailabilitySwitch } from '@/components/dashboard/AvailabilitySwitch'
+import { FeedbackAccountCard, FeedbackInvite } from '@/components/dashboard/FeedbackCards'
 import { ActivitySummary } from '@/components/dashboard/overview/AccountSummary'
 import { CARD, TITLE } from '@/components/dashboard/overview/card'
 import { OverviewHeader } from '@/components/dashboard/overview/OverviewHeader'
@@ -27,8 +28,10 @@ import { hasRequiredStep, pageIsOnline, profileProgress } from '@/lib/dashboard/
 import { publicAddress } from '@/lib/dashboard/public-address'
 import { requestUser } from '@/lib/dashboard/request'
 import { serverEnv } from '@/lib/env'
+import { inviteIsOpen } from '@/lib/feedback/feedback'
 import { readMyQuotes } from '@/lib/quote/dashboard'
 import { saveMyAvailability } from './actions'
+import { closeMyFeedbackInvite } from './avis/actions'
 import { deleteMyAccountAction } from './deletion-actions'
 import { changeMyPasswordAction, requestSetPasswordLinkAction } from './password-actions'
 import { markMyQuoteRequest } from './quote-actions'
@@ -65,6 +68,7 @@ export default async function ProfilePage() {
 	const quotes = <QuoteRequests quotes={myQuotes} mark={markMyQuoteRequest} />
 	// Her SIRET and where its check stands: for her eyes only (issue 1004).
 	const activity = activityView(profile.siret, await readCheck(context.payload, profile.id))
+	const invited = pageIsOnline(progress) && inviteIsOpen(context.utilisateur)
 
 	return (
 		<main
@@ -88,6 +92,7 @@ export default async function ProfilePage() {
 					)}
 				</OverviewStatus>
 				{showQuotes && !hasQuotes ? quotes : null}
+				{invited ? <FeedbackInvite close={closeMyFeedbackInvite} /> : null}
 				<section aria-labelledby="mon-compte" data-testid="mon-compte" className={CARD}>
 					<h2 id="mon-compte" className={TITLE}>
 						Mon compte
@@ -99,6 +104,7 @@ export default async function ProfilePage() {
 							envoyer={changeMyPasswordAction}
 							demanderLien={requestSetPasswordLinkAction}
 						/>
+						{invited ? null : <FeedbackAccountCard />}
 						<SignOutButtons />
 						<AccountDeletion mode={confirmationMode(context.utilisateur)} envoyer={deleteMyAccountAction} />
 					</div>

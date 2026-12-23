@@ -229,6 +229,12 @@ describe('I38 : panne du stockage, tout est encore là', () => {
 	test('la copie vers la corbeille échoue : le message le dit, comptes, profil, photos et session sont intacts ; l’essai suivant réussit', async () => {
 		const payload = await testPayload()
 		const { compte: account, profil: profile, photos } = await filledAccount()
+		const feedback = await payload.create({
+			collection: 'artist-feedback',
+			data: { pro: Number(account.id), kind: 'idea', message: 'Un avis fictif du banc.' },
+		})
+		const feedbackCount = async () =>
+			(await payload.count({ collection: 'artist-feedback', where: { id: { equals: feedback.id } } })).totalDocs
 		let copies = 0
 		// The second object fails: the first has already moved, and must be put back.
 		spy.fairePanne(
@@ -248,9 +254,11 @@ describe('I38 : panne du stockage, tout est encore là', () => {
 		}
 		expect((await payload.auth({ headers: new Headers(account.session.enTetes) })).user).not.toBeNull()
 		expect((await profileOf(account))?.mainPicture).toBe(photos[0]?.id)
+		expect(await feedbackCount()).toBe(1)
 
 		spy.fairePanne(() => false)
 		expect(await remove(payload, account, PASSWORD)).toEqual({ ok: true })
+		expect(await feedbackCount()).toBe(0)
 		expect(await present('pros', account.id)).toBe(false)
 		for (const photo of photos) expect(await inTrash(photo)).toBe(true)
 	})

@@ -748,6 +748,32 @@ const MATRIX: Line[] = [
 		]
 	}),
 
+	// What the makeup artists write to the team: only an admin reads it and deletes it. Nobody creates or changes it
+	// through an API, an admin included: a testimonial cannot be rewritten, nor a consent given in her place.
+	...ROLES.flatMap((role): Line[] => {
+		const collection = 'artist-feedback'
+		const allowed = role === 'admin'
+		return [
+			{ role, collection, operation: 'lister', attendu: allowed ? 'tous' : 'refuse' },
+			{ role, collection, operation: 'lire', attendu: allowed ? 'autorise' : 'refuse' },
+			{ role, collection, operation: 'creer', attendu: 'refuse' },
+			{ role, collection, operation: 'modifier', attendu: 'refuse' },
+			{ role, collection, operation: 'supprimer', attendu: allowed ? 'autorise' : 'refuse' },
+		]
+	}),
+	// The end of the invitation to do so, on her account: the server writes it, neither she nor an admin does.
+	...(['maquilleuse', 'admin'] as const).map(
+		(role): Line => ({
+			role,
+			collection: 'pros',
+			operation: 'modifier',
+			document: 'maquilleuse',
+			champ: 'feedbackInviteClosedAt',
+			valeur: '2020-01-01T00:00:00.000Z',
+			attendu: 'ignore',
+		})
+	),
+
 	// The accounts of the old site deleted in the v3 (ticket 227): only an admin reads them, and nobody
 	// writes them through an API, an admin included. The server writes the row when an account goes.
 	...ROLES.flatMap((role): Line[] => {

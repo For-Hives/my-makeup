@@ -524,7 +524,7 @@ describe('no real profile path in the repository', () => {
 	for (const file of FILES) {
 		test(file, () => {
 			const text = readFileSync(join(ROOT, file), 'utf8')
-			const segments = [...text.matchAll(/\/profil\/([^\s`'"|,;:)/]+)/g)].map(match => match[1] ?? '')
+			const segments = [...text.matchAll(/(?<!\/auth)\/profil\/([^\s`'"|,;:)/]+)/g)].map(match => match[1] ?? '')
 			expect(segments.length).toBeGreaterThan(0)
 			expect(segments.filter(segment => !FICTIONAL.has(segment))).toEqual([])
 		})

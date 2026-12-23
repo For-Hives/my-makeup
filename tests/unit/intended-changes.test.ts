@@ -99,7 +99,7 @@ const EMAIL = /[\w.+-]+@([\w-]+(?:\.[\w-]+)+)/g
 // names no person. `not-my-makeup.fr` and `my-makeup.fr.exemple.test` are other domains.
 const SITE_DOMAIN = /^(?:[\w-]+\.)*my-makeup\.fr$/i
 const PHONE = /(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/
-const PROFILE_PATH = /\/profil\/([^\s`,;:)]*)/g
+const PROFILE_PATH = /(?<!\/auth)\/profil\/([^\s`,;:)]*)/g
 // What stands for a profile in a family of addresses; nothing at all names no profile either
 const PROFILE_PLACEHOLDERS = ['<slug>', '<username>', '']
 
@@ -159,6 +159,8 @@ describe('the checks themselves', () => {
 		expect(personalData('appeler le 06 39 98 00 00')).toEqual(['a phone number'])
 		expect(personalData('voir `/profil/un-vrai-slug`')).toEqual(['the address of a real profile'])
 		expect(personalData('`/profil/<slug>`, `/profil/<username>`, ids 67 et 104, le 13/10/2026')).toEqual([])
+		// A page of her own space is not a profile
+		expect(personalData('`/auth/profil/avis`')).toEqual([])
 	})
 
 	test('a family of addresses that ends a sentence is not the address of a real profile', () => {

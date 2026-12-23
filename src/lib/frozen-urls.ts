@@ -407,7 +407,7 @@ export const FROZEN_URL_FAMILIES: readonly FrozenUrlFamily[] = [
 		id: 'espace-prive',
 		kind: 'espace',
 		planRow: 7,
-		patterns: ['/auth/profil', '/auth/apercu-profil'],
+		patterns: ['/auth/profil', '/auth/profil/avis', '/auth/apercu-profil'],
 		statusToday: [307],
 		status: 200,
 		withoutSession: {
@@ -419,6 +419,7 @@ export const FROZEN_URL_FAMILIES: readonly FrozenUrlFamily[] = [
 		after: 'Mêmes chemins, `noindex`, `private, no-store`',
 		examples: [
 			{ from: '/auth/profil', to: '/auth/signin?callbackUrl=%2Fauth%2Fprofil' },
+			{ from: '/auth/profil/avis', to: '/auth/signin?callbackUrl=%2Fauth%2Fprofil%2Favis' },
 			{ from: '/auth/apercu-profil', to: '/auth/signin?callbackUrl=%2Fauth%2Fapercu-profil' },
 		],
 	},
