@@ -43,6 +43,7 @@ export default async function FeedbackPage() {
 					send={sendMyFeedback}
 					readSignature={readMySignature}
 					quotedAs={signature.complete ? signature.quotedAs : null}
+					missing={signature.complete ? null : signature.missing}
 					completeHref={editBlockHref(signature.complete ? null : signature.missing)}
 					withdrawals={withdrawals}
 				/>

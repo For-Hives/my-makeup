@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react'
-import { ART_FIELD, ART_LINK, ART_NOTICE, ART_SUBMIT } from '@/components/art/form-classes'
+import { ART_FIELD, ART_SUBMIT } from '@/components/art/form-classes'
 import {
 	FEEDBACK_KIND_LABELS,
 	FEEDBACK_KINDS,
@@ -11,6 +11,7 @@ import {
 	type FeedbackValues,
 	readFeedbackValues,
 } from '@/lib/feedback/feedback'
+import { FeedbackFailure, LINK } from './FeedbackFailure'
 import { SECONDARY } from './overview/card'
 
 export type FeedbackAction = (previous: FeedbackState, form: FormData) => Promise<FeedbackState>
@@ -62,6 +63,7 @@ export function FeedbackForm({
 	send,
 	readSignature,
 	quotedAs,
+	missing,
 	completeHref,
 	withdrawals,
 }: {
@@ -70,6 +72,8 @@ export function FeedbackForm({
 	readSignature: () => Promise<string | null>
 	/** The signature of her testimonials, `null` when her first name or her place is missing. */
 	quotedAs: string | null
+	/** What her signature lacks first, `null` when it is whole. */
+	missing: 'identity' | 'place' | null
 	/** The block of her page to fill in when the signature is not whole. */
 	completeHref: string
 	/** How many consents she has taken back: one more, and the thanks leave, no longer the answer to what she just did. */
@@ -149,10 +153,11 @@ export function FeedbackForm({
 				initial={state !== null && 'values' in state ? state.values : EMPTY}
 				errors={errors}
 				quotedAs={signature}
+				missing={missing}
 				completeHref={completeHref}
 			/>
 			<div role="alert" data-testid="erreur-avis" className="empty:hidden">
-				{state !== null && 'failure' in state ? <p className={ART_NOTICE.error}>{state.failure}</p> : null}
+				{state !== null && 'failure' in state ? <FeedbackFailure text={state.failure} /> : null}
 			</div>
 			<button type="submit" disabled={pending} aria-busy={pending} className={`${ART_SUBMIT} sm:w-fit`}>
 				{pending ? 'Envoi…' : 'Envoyer'}
@@ -161,7 +166,6 @@ export function FeedbackForm({
 	)
 }
 
-const LINK = `${ART_LINK} focus-visible:outline-2 focus-visible:outline-indigo-700 focus-visible:outline-offset-2`
 // The purpose of the consent, the excerpts and the withdrawal are written there in full.
 const POLICY = '/politique-de-confidentialite#avis-des-maquilleuses'
 const ERROR = 'mt-2 text-red-700 text-sm empty:hidden'
@@ -170,11 +174,13 @@ function Fields({
 	initial,
 	errors,
 	quotedAs,
+	missing,
 	completeHref,
 }: {
 	initial: FeedbackValues
 	errors: FeedbackErrors | undefined
 	quotedAs: string | null
+	missing: 'identity' | 'place' | null
 	completeHref: string
 }) {
 	const [kind, setKind] = useState(initial.kind)
@@ -227,7 +233,7 @@ function Fields({
 				<div data-testid="accord-citation">
 					{quotedAs === null ? (
 						<>
-							<p>Pour qu’on le publie, ajoute ton prénom et ta ville.</p>
+							<p>Pour qu’on le publie, ajoute {missing === 'place' ? 'ta ville' : 'ton prénom et ta ville'}.</p>
 							<a href={completeHref} target="_blank" rel="noopener" className={LINK}>
 								Compléter mon profil
 								<span className="sr-only"> (nouvel onglet)</span>
@@ -248,8 +254,8 @@ function Fields({
 									className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-700"
 								/>
 								<span>
-									Vous pouvez le publier sur le site et les réseaux de My Makeup, signé{' '}
-									<span className="inline-block">« {quotedAs} ».</span>
+									My Makeup peut le publier sur son site et ses réseaux, signé{' '}
+									<span className="inline-block">« {quotedAs} »</span> (facultatif).
 								</span>
 							</label>
 							<p className={`flex flex-wrap items-center gap-x-2 pl-8 text-sm ${SECONDARY}`}>

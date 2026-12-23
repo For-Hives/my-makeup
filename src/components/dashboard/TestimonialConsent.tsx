@@ -1,9 +1,9 @@
 'use client'
 
 import { useActionState, useEffect, useRef } from 'react'
-import { ART_NOTICE } from '@/components/art/form-classes'
 import { pillClassName } from '@/components/art/pill-class'
 import { FEEDBACK_MESSAGES } from '@/lib/feedback/feedback'
+import { FeedbackFailure } from './FeedbackFailure'
 
 type WithdrawState = null | { done: true } | { failure: string }
 export type WithdrawAction = (previous: WithdrawState, form: FormData) => Promise<WithdrawState>
@@ -69,7 +69,7 @@ export function TestimonialConsent({
 				</form>
 			) : null}
 			<div role="alert" className="empty:hidden">
-				{state !== null && 'failure' in state ? <p className={ART_NOTICE.error}>{state.failure}</p> : null}
+				{state !== null && 'failure' in state ? <FeedbackFailure text={state.failure} /> : null}
 			</div>
 		</>
 	)

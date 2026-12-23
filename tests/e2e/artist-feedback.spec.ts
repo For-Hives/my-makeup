@@ -155,7 +155,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		expect(await behindHeader(page, 'avis-envoye')).toBe(false)
 		const testimonial = page.getByTestId('mon-temoignage')
 		await expect(testimonial).toHaveCount(1)
-		await expect(testimonial.getByTestId('accord')).toHaveText('Publiable')
+		await expect(testimonial.getByTestId('accord')).toHaveText('On peut le publier, signé « Léa, Annecy ».')
 		await shoot(page, 'envoye')
 		// What she allowed is stored under the very signature she read next to the box.
 		const docs = await feedbackOf(account.id)
@@ -168,7 +168,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(testimonial.getByTestId('accord')).toBeFocused()
 		expect(await feedbackOf(account.id)).toMatchObject([{ quotedAs: null, withdrawnAt: expect.any(String) }])
 		// Nothing on the page still says that it may be published.
-		await expect(page.getByText('Publiable')).toHaveCount(0)
+		await expect(page.getByText('On peut le publier')).toHaveCount(0)
 		await expect(page.getByTestId('avis-envoye')).toHaveCount(0)
 		await expect(testimonial.getByRole('button')).toHaveCount(0)
 		await shoot(page, 'retire')
@@ -185,7 +185,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toBeVisible()
 		await expect(invite).toHaveCount(0)
-		await page.getByTestId('mes-avis').getByRole('link', { name: 'Donner mon avis' }).click()
+		await page.getByTestId('mes-avis').getByRole('link', { name: 'Ouvrir' }).click()
 		await expect(page).toHaveURL(/\/auth\/profil\/avis$/)
 	})
 
@@ -225,7 +225,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.getByTestId('mes-avis').getByRole('link').click()
 		// An empty send says what is missing, under each field.
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('erreur-kind')).toHaveText('Idée, problème ou témoignage ?')
+		await expect(page.getByTestId('erreur-kind')).toHaveText('Choisis un type d’avis.')
 		await expect(page.getByTestId('erreur-message')).toHaveText('Écris au moins 10 caractères.')
 		await shoot(page, 'erreurs')
 
@@ -336,9 +336,22 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.getByLabel('Ton message').fill('Une idée écrite trop longtemps.')
 		await context.clearCookies()
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('erreur-avis')).toHaveText(FEEDBACK_MESSAGES.signedOut)
+		const refusal = page.getByTestId('erreur-avis')
+		await expect(refusal).toContainText(FEEDBACK_MESSAGES.signedOut)
 		await expect(page.getByLabel('Ton message')).toHaveValue('Une idée écrite trop longtemps.')
 		expect(await feedbackOf(account.id)).toEqual([])
+		await shoot(page, 'deconnectee')
+
+		// The way back opens in another tab; signed in again there, her text goes from this one.
+		const opened = context.waitForEvent('page')
+		await refusal.getByRole('link', { name: 'Me reconnecter' }).click()
+		const other = await opened
+		await expect(other).toHaveURL(/\/auth\/signin\?callbackUrl=%2Fauth%2Fprofil%2Favis$/)
+		await other.close()
+		await context.addCookies(account.session.cookies)
+		await page.getByRole('button', { name: 'Envoyer' }).click()
+		await expect(page.getByTestId('avis-envoye')).toHaveText('Merci !')
+		expect(await feedbackOf(account.id)).toMatchObject([{ message: 'Une idée écrite trop longtemps.' }])
 	})
 
 	test('les trois gestes refusent une requête sans session, d’un admin ou d’une autre origine', async ({

@@ -40,10 +40,10 @@ export function FeedbackAccountCard() {
 	return (
 		<section aria-labelledby="mes-avis" data-testid="mes-avis" className={CARD}>
 			<h2 id="mes-avis" className={TITLE}>
-				Ton avis
+				Ton avis, tes témoignages
 			</h2>
-			<a href={FEEDBACK_PATH} className={`${LINK} mt-4`}>
-				Donner mon avis
+			<a href={FEEDBACK_PATH} aria-describedby="mes-avis" className={`${LINK} mt-4`}>
+				Ouvrir
 			</a>
 		</section>
 	)

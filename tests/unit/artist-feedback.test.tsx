@@ -30,7 +30,7 @@ describe('ce qu’elle envoie', () => {
 	test('sans nature et sans texte, chaque champ dit ce qui manque', () => {
 		expect(checkFeedback(values({}))).toEqual({
 			ok: false,
-			errors: { kind: 'Idée, problème ou témoignage ?', message: 'Écris au moins 10 caractères.' },
+			errors: { kind: 'Choisis un type d’avis.', message: 'Écris au moins 10 caractères.' },
 		})
 		expect(checkFeedback(values({ kind: 'autre', message: 'Un texte assez long.' }))).toEqual({
 			ok: false,
@@ -104,11 +104,11 @@ describe('quand un témoignage peut être cité', () => {
 	})
 
 	test('son espace dit où en est l’accord', () => {
-		const given = { pro: 1, kind: 'testimonial', consentAt: NOON } as const
-		expect(consentText(given)).toBe('Publiable')
+		const given = { pro: 1, kind: 'testimonial', consentAt: NOON, quotedAs: 'Léa, Annecy' } as const
+		expect(consentText(given)).toBe('On peut le publier, signé « Léa, Annecy ».')
 		expect(consentText({ ...given, withdrawnAt: NOON })).toBe('Accord retiré')
 		expect(consentText({ pro: 1, kind: 'testimonial' })).toBe('Lu par l’équipe seulement')
-		// Never « Publiable » when the one rule says no.
+		// Never « On peut le publier » when the one rule says no.
 		expect(consentText({ ...given, pro: null })).toBe('Lu par l’équipe seulement')
 	})
 
@@ -164,18 +164,23 @@ describe('les deux cartes de « Mon espace »', () => {
 		expect(invite).toContain('Non merci')
 		const card = renderToStaticMarkup(<FeedbackAccountCard />)
 		expect(card).toContain('href="/auth/profil/avis"')
-		expect(pageText(card)).toContain('Donner mon avis')
+		expect(pageText(card)).toContain('Ton avis, tes témoignages')
 	})
 })
 
 describe('le formulaire et l’accord, dans une fenêtre', () => {
 	const dom = openWindow()
 	const COMPLETE = '/auth/apercu-profil?mode=edition#bloc-identite'
-	const form = (send: FeedbackAction, quotedAs: string | null = 'Léa, Annecy') => (
+	const form = (
+		send: FeedbackAction,
+		quotedAs: string | null = 'Léa, Annecy',
+		lacks: 'identity' | 'place' = 'identity'
+	) => (
 		<FeedbackForm
 			send={send}
 			readSignature={async () => null}
 			quotedAs={quotedAs}
+			missing={quotedAs === null ? lacks : null}
 			completeHref={COMPLETE}
 			withdrawals={0}
 		/>
@@ -198,7 +203,7 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		await dom.cliquer(radio(zone, 'testimonial'))
 		expect(box(zone)?.checked).toBe(false)
 		expect(zone.textContent).toContain(
-			'Vous pouvez le publier sur le site et les réseaux de My Makeup, signé « Léa, Annecy ».'
+			'My Makeup peut le publier sur son site et ses réseaux, signé « Léa, Annecy » (facultatif).'
 		)
 		// Said before she ticks it: she can take it back.
 		expect(zone.querySelector(`#${box(zone)?.getAttribute('aria-describedby')}`)?.textContent).toBe(
@@ -255,6 +260,10 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		expect(box(zone)).toBeNull()
 		expect(zone.textContent).toContain('Pour qu’on le publie, ajoute ton prénom et ta ville.')
 		expect(zone.querySelector(`a[href="${COMPLETE}"]`)?.textContent).toBe('Compléter mon profil (nouvel onglet)')
+		// Only what is missing is asked for.
+		const placeOnly = await dom.monter(form(async () => null, null, 'place'))
+		await dom.cliquer(radio(placeOnly, 'testimonial'))
+		expect(placeOnly.textContent).toContain('Pour qu’on le publie, ajoute ta ville.')
 	})
 
 	test('un refus rend le choix, le texte et la case, et le premier champ en erreur prend le focus', async () => {
@@ -335,13 +344,34 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 			sent.push(data.get('id'))
 			return { failure: FEEDBACK_MESSAGES.notWithdrawn }
 		}
-		const zone = await dom.monter(<TestimonialConsent id={12} text="Publiable" quotable withdraw={withdraw} />)
+		const zone = await dom.monter(
+			<TestimonialConsent id={12} text="On peut le publier, signé « Léa, Annecy »." quotable withdraw={withdraw} />
+		)
 		await dom.cliquer(dom.bouton('Retirer mon accord'))
 		await dom.attendre(() => zone.querySelector('[role="alert"] p'))
 		expect(sent).toEqual(['12'])
 		expect(zone.querySelector('[role="alert"]')?.textContent).toBe(
 			'Ton accord n’est pas retiré. Réessaie ou écris à contact@my-makeup.fr.'
 		)
+	})
+
+	test('déconnectée, le retrait le dit et donne le lien pour revenir, dans un autre onglet', async () => {
+		const zone = await dom.monter(
+			<TestimonialConsent
+				id={12}
+				text="Oui"
+				quotable
+				withdraw={async () => ({ failure: FEEDBACK_MESSAGES.signedOut })}
+			/>
+		)
+		await dom.cliquer(dom.bouton('Retirer mon accord'))
+		await dom.attendre(() => zone.querySelector('[role="alert"] p'))
+		expect(zone.querySelector('[role="alert"]')?.textContent).toBe('Tu es déconnectée. Me reconnecter (nouvel onglet)')
+		const link = zone.querySelector<HTMLAnchorElement>('[role="alert"] a')
+		expect([link?.getAttribute('href'), link?.target]).toEqual([
+			'/auth/signin?callbackUrl=%2Fauth%2Fprofil%2Favis',
+			'_blank',
+		])
 	})
 
 	test('sans accord à retirer, pas de bouton', async () => {

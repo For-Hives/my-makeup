@@ -27,14 +27,14 @@ export const FEEDBACK_LIMITS = { min: 10, max: 2000 } as const
 export const FEEDBACK_PATH = '/auth/profil/avis'
 
 export const FEEDBACK_MESSAGES = {
-	kind: 'Idée, problème ou témoignage ?',
+	kind: 'Choisis un type d’avis.',
 	tooShort: `Écris au moins ${FEEDBACK_LIMITS.min} caractères.`,
 	tooLong: `${FEEDBACK_LIMITS.max} caractères maximum.`,
-	signatureChanged: 'Ta signature a changé. Relis la case.',
+	signatureChanged: 'Ta signature a changé : recoche la case.',
 	throttled: 'Trop de messages aujourd’hui. Réessaie demain.',
 	notSaved: 'Ton message n’est pas parti. Réessaie.',
-	// In another tab: her text is still on this page.
-	signedOut: 'Tu es déconnectée. Reconnecte-toi dans un autre onglet.',
+	// Followed by the link that signs her in again (`FeedbackFailure`).
+	signedOut: 'Tu es déconnectée.',
 	notWithdrawn: `Ton accord n’est pas retiré. Réessaie ou écris à ${PUBLISHER.email}.`,
 } as const
 
@@ -121,7 +121,11 @@ export function consentText(testimonial: {
 	readonly kind: FeedbackKind
 	readonly consentAt?: string | null
 	readonly withdrawnAt?: string | null
+	readonly quotedAs?: string | null
 }): string {
 	if (testimonial.withdrawnAt) return 'Accord retiré'
-	return isQuotable(testimonial) ? 'Publiable' : 'Lu par l’équipe seulement'
+	// The signature she allowed that day: her profile may have changed since.
+	return isQuotable(testimonial)
+		? `On peut le publier, signé « ${testimonial.quotedAs} ».`
+		: 'Lu par l’équipe seulement'
 }
