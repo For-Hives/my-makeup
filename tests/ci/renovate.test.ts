@@ -180,7 +180,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 		expect(rules(config).length).toBeGreaterThan(10)
 	})
 
-	describe('the settings: 3 days of wait, pinned versions, a quiet schedule', () => {
+	describe('the settings: 1 day of wait, pinned versions, a quiet schedule', () => {
 		test('they are the frozen ones', () => {
 			expect(settingsProblems(config)).toEqual([])
 		})
@@ -189,16 +189,16 @@ describe('renovate.json: the rules Renovate will follow', () => {
 			[
 				'a shorter wait',
 				(copy: RenovateConfig) => {
-					copy.minimumReleaseAge = '1 day'
+					copy.minimumReleaseAge = '12 hours'
 				},
-				'« minimumReleaseAge » doit valoir "3 days", pas "1 day"',
+				'« minimumReleaseAge » doit valoir "1 day", pas "12 hours"',
 			],
 			[
 				'no wait at all',
 				(copy: RenovateConfig) => {
 					delete copy.minimumReleaseAge
 				},
-				'« minimumReleaseAge » doit valoir "3 days", pas rien',
+				'« minimumReleaseAge » doit valoir "1 day", pas rien',
 			],
 			[
 				'a version proposed before its wait is over',
@@ -293,10 +293,10 @@ describe('renovate.json: the rules Renovate will follow', () => {
 		const alerts = (copy: RenovateConfig) => copy.vulnerabilityAlerts as Record<string, unknown>
 		const lockFile = (copy: RenovateConfig) => copy.lockFileMaintenance as Record<string, unknown>
 
-		test('a security fix skips the 3 days, at any time, and the package rules alone say whether it merges', () => {
+		test('a security fix skips the day of wait, at any time, and the package rules alone say whether it merges', () => {
 			expect(alerts(config)).toMatchObject({ enabled: true, minimumReleaseAge: null, schedule: ['at any time'] })
 			expect('automerge' in alerts(config)).toBe(false)
-			expect(config.minimumReleaseAge).toBe('3 days')
+			expect(config.minimumReleaseAge).toBe('1 day')
 			expect(config.osvVulnerabilityAlerts).toBe(true)
 			expect(outcomeFor(config, undefined, 'lockFileMaintenance').automerge).toBe(false)
 		})
@@ -310,7 +310,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				'vulnerabilityAlerts : « enabled » doit valoir true',
 			],
 			[
-				'a security fix that waits 3 days',
+				'a security fix that waits like the others',
 				(copy: RenovateConfig) => {
 					delete alerts(copy).minimumReleaseAge
 				},

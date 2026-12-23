@@ -5,7 +5,7 @@
  * The guard does not ask Renovate anything. It reads the package rules the way Renovate
  * applies them (every rule that matches, in the order of the file, the later one wins) and
  * asks, for every dependency of the repository and every kind of update: would this be merged
- * without anyone, does it wait its 3 days, does it move with what must move with it?
+ * without anyone, does it wait its day, does it move with what must move with it?
  *
  * A matcher or a setting this file does not know is a fault by itself: a rule the guard
  * cannot read is a rule it cannot vouch for. tests/ci/renovate.test.ts runs every check on
@@ -337,7 +337,7 @@ export const FROZEN_SETTINGS: Readonly<Record<string, unknown>> = {
 	extends: ['config:recommended', ':semanticCommits', 'helpers:pinGitHubActionDigests'],
 	timezone: 'Europe/Paris',
 	schedule: ['before 7am on monday'],
-	minimumReleaseAge: '3 days',
+	minimumReleaseAge: '1 day',
 	internalChecksFilter: 'strict',
 	prConcurrentLimit: 6,
 	prHourlyLimit: 2,
@@ -347,7 +347,7 @@ export const FROZEN_SETTINGS: Readonly<Record<string, unknown>> = {
 }
 
 /**
- * What a security fix gets: proposed at once, without the 3 days. No `automerge` here, neither `true` nor `false`:
+ * What a security fix gets: proposed at once, without the day of wait. No `automerge` here, neither `true` nor `false`:
  * Renovate applies this block over every package rule (`force`), so `true` would merge a major alone and `false`
  * would hold back the fix the first rule merges. The package rules decide, as for any other update: a patch or a
  * minor that is not a 0.x is merged alone once the checks are green, a major never.
@@ -359,7 +359,7 @@ export const FROZEN_VULNERABILITY_ALERTS: Readonly<Record<string, unknown>> = {
 	labels: ['securite'],
 }
 
-/** The monthly refresh of bun.lock. It has no `automerge`: indirect dependencies skip the 3 days. */
+/** The monthly refresh of bun.lock. It has no `automerge`: many indirect dependencies move at once, a person reads it. */
 export const FROZEN_LOCK_FILE_MAINTENANCE: Readonly<Record<string, unknown>> = {
 	enabled: true,
 	schedule: ['before 7am on the first day of the month'],
@@ -401,7 +401,7 @@ function frozenProblems(
 }
 
 /**
- * The settings of the file are the frozen ones, no more and no less: the 3 days, the pinned
+ * The settings of the file are the frozen ones, no more and no less: the day of wait, the pinned
  * versions, the schedule, the limits, the security fixes, the monthly refresh of the lockfile.
  */
 export function settingsProblems(config: RenovateConfig): string[] {
@@ -647,7 +647,7 @@ export function mergeProblems(config: RenovateConfig, followed: readonly Followe
 	const lockFile = outcomeFor(config, undefined, 'lockFileMaintenance')
 	if (lockFile.automerge)
 		problems.add(
-			'Le recalcul mensuel de bun.lock serait fusionné seul : les dépendances indirectes y montent sans les 3 jours d’attente.'
+			'Le recalcul mensuel de bun.lock serait fusionné seul : beaucoup de dépendances indirectes y montent d’un coup, une personne doit relire.'
 		)
 	return [...problems]
 }

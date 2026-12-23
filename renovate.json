@@ -4,7 +4,7 @@
 	"extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
 	"timezone": "Europe/Paris",
 	"schedule": ["before 7am on monday"],
-	"minimumReleaseAge": "3 days",
+	"minimumReleaseAge": "1 day",
 	"internalChecksFilter": "strict",
 	"prConcurrentLimit": 6,
 	"prHourlyLimit": 2,
@@ -12,14 +12,14 @@
 	"dependencyDashboard": true,
 	"osvVulnerabilityAlerts": true,
 	"vulnerabilityAlerts": {
-		"description": "Un correctif de faille connue est proposé tout de suite, sans les 3 jours d'attente, et fusionné seul dès que les checks sont verts quand la première règle le donne : un correctif ou une mineure, hors 0.x, hors des paquets jamais fusionnés seuls. « automerge » ne s'écrit pas ici : ce bloc s'impose à toutes les règles, il fusionnerait aussi une majeure.",
+		"description": "Un correctif de faille connue est proposé tout de suite, sans le jour d'attente, et fusionné seul dès que les checks sont verts quand la première règle le donne : un correctif ou une mineure, hors 0.x, hors des paquets jamais fusionnés seuls. « automerge » ne s'écrit pas ici : ce bloc s'impose à toutes les règles, il fusionnerait aussi une majeure.",
 		"enabled": true,
 		"schedule": ["at any time"],
 		"minimumReleaseAge": null,
 		"labels": ["securite"]
 	},
 	"lockFileMaintenance": {
-		"description": "Une fois par mois, bun.lock est recalculé. Jamais fusionné seul : les dépendances indirectes y montent sans les 3 jours d'attente.",
+		"description": "Une fois par mois, bun.lock est recalculé. Jamais fusionné seul : beaucoup de dépendances indirectes y montent d'un coup, une personne relit. Elles ont au moins 1 jour (bunfig.toml).",
 		"enabled": true,
 		"schedule": ["before 7am on the first day of the month"]
 	},

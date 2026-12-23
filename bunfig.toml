@@ -1,6 +1,23 @@
 # Versions are pinned exactly: `bun add` writes "1.2.3", never "^1.2.3".
 [install]
 exact = true
+# A version published less than 1 day ago (in seconds) does not enter bun.lock, indirect packages included. Same delay as
+# `minimumReleaseAge` in renovate.json, which Renovate does not pass to Bun. No effect on a frozen install (CI, production).
+minimumReleaseAge = 86400
+# The Next family is left out: a security fix of Next must be able to come in at once, and Bun does not accept `@next/*`.
+# For another urgent fix: add the name of the package here, run `bun install`, then remove the name.
+minimumReleaseAgeExcludes = [
+	"next",
+	"@next/env",
+	"@next/swc-darwin-arm64",
+	"@next/swc-darwin-x64",
+	"@next/swc-linux-arm64-gnu",
+	"@next/swc-linux-arm64-musl",
+	"@next/swc-linux-x64-gnu",
+	"@next/swc-linux-x64-musl",
+	"@next/swc-win32-arm64-msvc",
+	"@next/swc-win32-x64-msvc",
+]
 
 # Every `bun test` loads four files before any test file, in this order (bun reads this file from
 # the folder it is started in: the repository root).
