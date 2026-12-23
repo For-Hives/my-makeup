@@ -1,6 +1,6 @@
 import { pillClassName } from '@/components/art/pill-class'
 import { FEEDBACK_PATH } from '@/lib/feedback/feedback'
-import { CARD, SECONDARY, TITLE } from './overview/card'
+import { CARD, TITLE } from './overview/card'
 
 // The lipstick of the space is for what leads to the edit mode: these links wear the ink.
 const LINK = pillClassName({ size: 'sm' })
@@ -13,11 +13,8 @@ export function FeedbackInvite({ close }: { close: () => Promise<void> }) {
 	return (
 		<section aria-labelledby="invitation-avis" data-testid="invitation-avis" className={CARD}>
 			<h2 id="invitation-avis" className={TITLE}>
-				Ton avis sur My Makeup
+				Ton avis sur My Makeup ?
 			</h2>
-			<p className={`mt-2 ${SECONDARY}`}>
-				Une idée, un souci, ou un mot sur ce que le site t’apporte ? Deux minutes suffisent, et l’équipe lit tout.
-			</p>
 			<div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
 				<a href={FEEDBACK_PATH} className={LINK}>
 					Donner mon avis
@@ -43,14 +40,10 @@ export function FeedbackAccountCard() {
 	return (
 		<section aria-labelledby="mes-avis" data-testid="mes-avis" className={CARD}>
 			<h2 id="mes-avis" className={TITLE}>
-				Donner mon avis
+				Ton avis
 			</h2>
-			<p className={`mt-2 ${SECONDARY}`}>
-				Propose une idée, signale un problème ou laisse un témoignage. Tu peux aussi y revoir tes témoignages et retirer
-				ton accord.
-			</p>
 			<a href={FEEDBACK_PATH} className={`${LINK} mt-4`}>
-				Écrire à l’équipe
+				Donner mon avis
 			</a>
 		</section>
 	)

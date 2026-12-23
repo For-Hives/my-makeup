@@ -20,9 +20,9 @@ const withNetworkFailure =
 	}
 
 /**
- * Where the consent of one of her testimonials stands, and the one gesture that takes it back. The sentence comes from
- * the server, which writes it again once the consent is gone: the button then leaves, and the sentence takes the focus,
- * so that a screen reader says it.
+ * Where the consent of one of her testimonials stands, and the one gesture that takes it back. The words come from
+ * the server, which writes them again once the consent is gone: the button then leaves, and the words take the focus,
+ * so that a screen reader says them.
  */
 export function TestimonialConsent({
 	id,

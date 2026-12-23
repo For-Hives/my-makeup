@@ -1,20 +1,17 @@
 'use client'
 
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react'
-import { ART_FIELD, ART_NOTICE, ART_SUBMIT } from '@/components/art/form-classes'
-import { pillClassName } from '@/components/art/pill-class'
+import { ART_FIELD, ART_LINK, ART_NOTICE, ART_SUBMIT } from '@/components/art/form-classes'
 import {
-	FEEDBACK_CHOICES,
+	FEEDBACK_KIND_LABELS,
 	FEEDBACK_KINDS,
-	FEEDBACK_LIMITS,
 	FEEDBACK_MESSAGES,
 	type FeedbackErrors,
 	type FeedbackState,
 	type FeedbackValues,
 	readFeedbackValues,
-	sentText,
 } from '@/lib/feedback/feedback'
-import { EDIT_LINK, SECONDARY } from './overview/card'
+import { SECONDARY } from './overview/card'
 
 export type FeedbackAction = (previous: FeedbackState, form: FormData) => Promise<FeedbackState>
 
@@ -52,7 +49,7 @@ const withNetworkFailure =
 	}
 
 /**
- * The form of « Ton avis sur My Makeup »: what she wants to send, her text, and for a testimonial alone the box that
+ * The form of « Ton avis »: what she wants to send, her text, and for a testimonial alone the box that
  * allows it to be quoted, never ticked for her, with the exact signature. Without a first name or a place there is no
  * box: a sentence says why, and the testimonial can go all the same, for the team only. The links of the form open in
  * another tab, so that what she typed stays.
@@ -75,7 +72,7 @@ export function FeedbackForm({
 	quotedAs: string | null
 	/** The block of her page to fill in when the signature is not whole. */
 	completeHref: string
-	/** How many consents she has taken back: one more, and a confirmation that says « we may quote it » leaves. */
+	/** How many consents she has taken back: one more, and the thanks leave, no longer the answer to what she just did. */
 	withdrawals: number
 }) {
 	const [state, submit, pending] = useActionState(withNetworkFailure(send), null)
@@ -113,15 +110,15 @@ export function FeedbackForm({
 
 	if (sent)
 		return (
-			<div className="flex flex-col items-start gap-4">
+			<div className="flex flex-col items-start gap-2">
 				<p
 					ref={confirmation}
 					role="status"
 					tabIndex={-1}
 					data-testid="avis-envoye"
-					className={`${ART_NOTICE.success} w-full scroll-mt-32 focus:outline-none`}
+					className="scroll-mt-32 font-display text-2xl focus:outline-none"
 				>
-					{sentText(sent)}
+					Merci !
 				</p>
 				<button
 					type="button"
@@ -129,9 +126,9 @@ export function FeedbackForm({
 						again.current = true
 						setRead(state)
 					}}
-					className={pillClassName({ size: 'sm' })}
+					className={LINK}
 				>
-					Envoyer un autre message
+					Écrire encore
 				</button>
 			</div>
 		)
@@ -164,6 +161,9 @@ export function FeedbackForm({
 	)
 }
 
+const LINK = `${ART_LINK} focus-visible:outline-2 focus-visible:outline-indigo-700 focus-visible:outline-offset-2`
+// The purpose of the consent, the excerpts and the withdrawal are written there in full.
+const POLICY = '/politique-de-confidentialite#avis-des-maquilleuses'
 const ERROR = 'mt-2 text-red-700 text-sm empty:hidden'
 
 function Fields({
@@ -183,12 +183,12 @@ function Fields({
 	return (
 		<>
 			<fieldset aria-describedby="erreur-kind" data-invalid={kindError ? true : undefined}>
-				<legend className="font-semibold text-ink text-sm">Tu veux nous envoyer</legend>
-				<div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+				<legend className="sr-only">Type d’avis</legend>
+				<div className="flex flex-wrap gap-2">
 					{FEEDBACK_KINDS.map(value => (
 						<label
 							key={value}
-							className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card border border-[#E6DCD5] p-4 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-700 has-[:focus-visible]:outline-offset-2"
+							className="relative inline-flex min-h-11 grow items-center justify-center rounded-full border border-ink px-3 font-medium text-[15px] hover:bg-indigo-50 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-700 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-700 has-[:focus-visible]:outline-offset-2 sm:grow-0 sm:px-5 forced-colors:has-[:checked]:bg-[Highlight]"
 						>
 							<input
 								type="radio"
@@ -196,15 +196,9 @@ function Fields({
 								value={value}
 								checked={kind === value}
 								onChange={() => setKind(value)}
-								aria-describedby={`aide-${value}`}
-								className="mt-0.5 h-5 w-5 shrink-0 scroll-mt-40 accent-indigo-700"
+								className="absolute inset-0 h-full w-full cursor-pointer scroll-mt-40 opacity-0"
 							/>
-							<span className="flex min-w-0 flex-col gap-1">
-								<span className="font-semibold">{FEEDBACK_CHOICES[value].title}</span>
-								<span id={`aide-${value}`} className={`text-sm ${SECONDARY}`}>
-									{FEEDBACK_CHOICES[value].hint}
-								</span>
-							</span>
+							{FEEDBACK_KIND_LABELS[value]}
 						</label>
 					))}
 				</div>
@@ -216,16 +210,13 @@ function Fields({
 				<label htmlFor="avis-message" className="block font-semibold text-ink text-sm">
 					Ton message
 				</label>
-				<p id="aide-message" className={`mt-1 text-sm ${SECONDARY}`}>
-					{FEEDBACK_LIMITS.max} caractères au plus. N’écris pas les coordonnées d’une cliente.
-				</p>
 				<textarea
 					id="avis-message"
 					name="message"
 					rows={6}
 					defaultValue={initial.message}
 					aria-invalid={errors?.message ? true : undefined}
-					aria-describedby={errors?.message ? 'erreur-message aide-message' : 'aide-message'}
+					aria-describedby={errors?.message ? 'erreur-message' : undefined}
 					className={`mt-2 scroll-mt-44 ${ART_FIELD}`}
 				/>
 				<p id="erreur-message" data-testid="erreur-message" className={ERROR}>
@@ -233,27 +224,19 @@ function Fields({
 				</p>
 			</div>
 			{kind === 'testimonial' ? (
-				<div data-testid="accord-citation" className="rounded-card bg-[#FAF7F5] p-4 text-sm">
+				<div data-testid="accord-citation">
 					{quotedAs === null ? (
 						<>
-							<p>
-								Pour autoriser la citation, il nous faut ton prénom et ta ville. Tu peux aussi envoyer ton témoignage
-								sans : seule l’équipe le lira.
-							</p>
-							<p className={`mt-2 ${SECONDARY}`}>
-								Ton profil s’ouvre dans un autre onglet : ton texte reste ici, et la case apparaît à ton retour.
-							</p>
-							<a href={completeHref} target="_blank" rel="noopener" className={EDIT_LINK}>
+							<p>Pour qu’on le publie, ajoute ton prénom et ta ville.</p>
+							<a href={completeHref} target="_blank" rel="noopener" className={LINK}>
 								Compléter mon profil
+								<span className="sr-only"> (nouvel onglet)</span>
 							</a>
 						</>
 					) : (
 						<>
 							<input type="hidden" name="signature" value={quotedAs} />
-							<label
-								htmlFor="avis-accord"
-								className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg leading-6"
-							>
+							<label htmlFor="avis-accord" className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg">
 								<input
 									// A box ticked under one signature is never ticked under another.
 									key={quotedAs}
@@ -265,22 +248,17 @@ function Fields({
 									className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-700"
 								/>
 								<span>
-									J’autorise My Makeup à citer ce témoignage, signé « {quotedAs} », sur son site et sur ses réseaux
-									sociaux, pour faire connaître My Makeup.
+									Vous pouvez le publier sur le site et les réseaux de My Makeup, signé{' '}
+									<span className="inline-block">« {quotedAs} ».</span>
 								</span>
 							</label>
-							<p id="aide-accord" className={`mt-2 ${SECONDARY}`}>
-								C’est facultatif. Ton texte n’est pas réécrit ; un extrait peut être cité sans en changer le sens. Tu
-								peux retirer ton accord ici quand tu veux.
+							<p className={`flex flex-wrap items-center gap-x-2 pl-8 text-sm ${SECONDARY}`}>
+								<span id="aide-accord">Tu peux retirer ton accord ici.</span>
+								<a href={POLICY} target="_blank" rel="noopener" className={LINK}>
+									En savoir plus
+									<span className="sr-only"> (nouvel onglet)</span>
+								</a>
 							</p>
-							<a
-								href="/politique-de-confidentialite"
-								target="_blank"
-								rel="noopener"
-								className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
-							>
-								Politique de confidentialité
-							</a>
 						</>
 					)}
 				</div>

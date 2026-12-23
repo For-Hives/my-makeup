@@ -14,18 +14,11 @@ import { PUBLISHER } from '../legal'
 export const FEEDBACK_KINDS = ['idea', 'problem', 'testimonial'] as const
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
 
-/** The kinds as the admin panel names them. */
+/** The kinds, as she chooses them and as the admin panel names them. */
 export const FEEDBACK_KIND_LABELS: Record<FeedbackKind, string> = {
 	idea: 'Idée',
 	problem: 'Problème',
 	testimonial: 'Témoignage',
-}
-
-/** The kinds as she chooses them. */
-export const FEEDBACK_CHOICES: Record<FeedbackKind, { title: string; hint: string }> = {
-	idea: { title: 'Une idée', hint: 'Quelque chose à ajouter ou à améliorer.' },
-	problem: { title: 'Un problème', hint: 'Quelque chose qui ne marche pas ou qui te gêne.' },
-	testimonial: { title: 'Un témoignage', hint: 'Ce que My Makeup t’apporte, avec tes mots.' },
 }
 
 export const FEEDBACK_LIMITS = { min: 10, max: 2000 } as const
@@ -34,14 +27,15 @@ export const FEEDBACK_LIMITS = { min: 10, max: 2000 } as const
 export const FEEDBACK_PATH = '/auth/profil/avis'
 
 export const FEEDBACK_MESSAGES = {
-	kind: 'Choisis ce que tu veux nous envoyer.',
-	tooShort: `Écris ton message : ${FEEDBACK_LIMITS.min} caractères au moins.`,
-	tooLong: `Ton message ne doit pas dépasser ${FEEDBACK_LIMITS.max} caractères.`,
-	signatureChanged:
-		'Ta signature a changé depuis que tu as ouvert cette page. Relis-la, puis coche de nouveau la case si tu es d’accord. Ton texte est gardé.',
-	throttled: 'Tu as envoyé beaucoup de messages aujourd’hui. Ton texte est gardé dans le formulaire : réessaie demain.',
-	notSaved: 'Ton message n’a pas été envoyé. Ton texte est gardé dans le formulaire : réessaie dans un instant.',
-	notWithdrawn: `Ton accord n’a pas pu être retiré. Réessaie dans un instant, ou écris à ${PUBLISHER.email}.`,
+	kind: 'Idée, problème ou témoignage ?',
+	tooShort: `Écris au moins ${FEEDBACK_LIMITS.min} caractères.`,
+	tooLong: `${FEEDBACK_LIMITS.max} caractères maximum.`,
+	signatureChanged: 'Ta signature a changé. Relis la case.',
+	throttled: 'Trop de messages aujourd’hui. Réessaie demain.',
+	notSaved: 'Ton message n’est pas parti. Réessaie.',
+	// In another tab: her text is still on this page.
+	signedOut: 'Tu es déconnectée. Reconnecte-toi dans un autre onglet.',
+	notWithdrawn: `Ton accord n’est pas retiré. Réessaie ou écris à ${PUBLISHER.email}.`,
 } as const
 
 /** What the form holds, given back to it after a refusal so that nothing typed is lost. */
@@ -111,29 +105,13 @@ export const inviteIsOpen = (account: {
 	readonly feedbackInviteClosedAt?: string | null
 }): boolean => !account.feedbackInviteClosedAt
 
-/** What she reads once her message is stored. */
-export function sentText({ kind, quotedAs }: { kind: FeedbackKind; quotedAs: string | null }): string {
-	if (kind !== 'testimonial')
-		return 'Merci, ton message est bien arrivé. L’équipe va le lire. Si My Makeup t’aide, tu peux aussi nous laisser un témoignage.'
-	return quotedAs === null
-		? 'Merci pour ton témoignage ! Seule l’équipe le lira.'
-		: `Merci pour ton témoignage ! Nous pourrons le citer, signé « ${quotedAs} ».`
-}
-
-const DAY = new Intl.DateTimeFormat('fr-FR', {
-	day: 'numeric',
-	month: 'long',
-	year: 'numeric',
-	timeZone: 'Europe/Paris',
-})
-
 /** One of her testimonials, as her space shows it. */
 export interface MyTestimonial {
 	readonly id: number
 	readonly message: string
 	readonly quotable: boolean
 	readonly withdrawn: boolean
-	/** Where her consent stands, in a sentence. */
+	/** Where her consent stands, in a few words. */
 	readonly consentText: string
 }
 
@@ -141,21 +119,9 @@ export interface MyTestimonial {
 export function consentText(testimonial: {
 	readonly pro?: unknown
 	readonly kind: FeedbackKind
-	readonly quotedAs?: string | null
 	readonly consentAt?: string | null
 	readonly withdrawnAt?: string | null
 }): string {
-	if (testimonial.withdrawnAt)
-		return `Accord retiré le ${DAY.format(new Date(testimonial.withdrawnAt))}. Nous ne citerons plus ce témoignage. S’il était déjà publié, l’équipe le retire dès que possible.`
-	if (isQuotable(testimonial) && testimonial.consentAt)
-		return `Tu nous autorises à le citer, signé « ${testimonial.quotedAs ?? ''} », depuis le ${DAY.format(new Date(testimonial.consentAt))}.`
-	return 'Seule l’équipe le lit.'
-}
-
-/** The way to give a consent after the fact, under her testimonials: said for the last one, while it may not be quoted. */
-export function quoteHint(testimonials: readonly MyTestimonial[], hasSignature: boolean): string | null {
-	const [latest] = testimonials
-	if (latest === undefined || latest.quotable) return null
-	if (latest.withdrawn) return 'Tu as changé d’avis ? Envoie un nouveau témoignage.'
-	return hasSignature ? 'Pour nous autoriser à citer ton témoignage, envoie-le à nouveau en cochant la case.' : null
+	if (testimonial.withdrawnAt) return 'Accord retiré'
+	return isQuotable(testimonial) ? 'Publiable' : 'Lu par l’équipe seulement'
 }

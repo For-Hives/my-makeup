@@ -115,6 +115,7 @@ describe('le texte des trois pages', () => {
 		// What the consent is for, and the signature she reads next to the box.
 		expect(text).toContain('faire connaître My Makeup (consentement)')
 		expect(text).toContain("ou de vos pays si vous n'avez pas indiqué de ville")
+		expect(text).toContain('Nous pouvons en citer un extrait, sans réécrire votre texte ni en changer le sens.')
 	})
 
 	test('issue 1004 : les CGU disent ce que le badge garantit et ce qu’il ne garantit pas', async () => {

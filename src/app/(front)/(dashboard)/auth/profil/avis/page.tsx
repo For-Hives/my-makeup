@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { FeedbackForm } from '@/components/dashboard/FeedbackForm'
-import { CARD, SECONDARY, TITLE } from '@/components/dashboard/overview/card'
+import { TITLE } from '@/components/dashboard/overview/card'
 import { TestimonialConsent } from '@/components/dashboard/TestimonialConsent'
 import { body, display } from '@/components/direct-edit/fonts'
 import { signInUrl } from '@/lib/auth/return-to'
@@ -9,7 +9,7 @@ import { requireArtist } from '@/lib/auth/session'
 import { editBlockHref } from '@/lib/dashboard/edit-blocks'
 import { artistProfile } from '@/lib/dashboard/my-profile'
 import { requestUser } from '@/lib/dashboard/request'
-import { FEEDBACK_PATH, quoteHint } from '@/lib/feedback/feedback'
+import { FEEDBACK_PATH } from '@/lib/feedback/feedback'
 import { readMyTestimonials } from '@/lib/feedback/save'
 import { signatureOf } from '@/lib/feedback/signature'
 import { readMySignature, sendMyFeedback, withdrawMyConsent } from './actions'
@@ -18,7 +18,7 @@ import { readMySignature, sendMyFeedback, withdrawMyConsent } from './actions'
 // page under `/auth/profil`.
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { title: 'Ton avis sur My Makeup' }
+export const metadata: Metadata = { title: 'Ton avis' }
 
 /**
  * Where she tells the team what she thinks of My Makeup: an idea, a problem or a testimonial, and the consent she gives
@@ -32,31 +32,22 @@ export default async function FeedbackPage() {
 	const signature = signatureOf(await artistProfile(context.payload, context.utilisateur))
 	const testimonials = await readMyTestimonials(context.payload, context.utilisateur.id)
 	const withdrawals = testimonials.filter(({ withdrawn }) => withdrawn).length
-	const hint = quoteHint(testimonials, signature.complete)
 
 	return (
 		<main
 			className={`${display.variable} ${body.variable} flex-1 bg-[#FAF7F5] px-4 py-8 font-body text-[#1A1417] sm:py-10`}
 		>
-			<div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-				<header>
-					<h1 className="font-display font-medium text-3xl text-[#1A1417] sm:text-4xl">Ton avis sur My Makeup</h1>
-					<p className={`mt-2 ${SECONDARY}`}>
-						Dis-nous ce qui te manque, ce qui coince ou ce qui te plaît. Seule l’équipe le lit, sauf si tu nous
-						autorises à citer ton témoignage.
-					</p>
-				</header>
-				<section aria-label="Écrire à l’équipe" className={CARD}>
-					<FeedbackForm
-						send={sendMyFeedback}
-						readSignature={readMySignature}
-						quotedAs={signature.complete ? signature.quotedAs : null}
-						completeHref={editBlockHref(signature.complete ? null : signature.missing)}
-						withdrawals={withdrawals}
-					/>
-				</section>
+			<div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+				<h1 className="font-display font-medium text-3xl text-[#1A1417] sm:text-4xl">Ton avis</h1>
+				<FeedbackForm
+					send={sendMyFeedback}
+					readSignature={readMySignature}
+					quotedAs={signature.complete ? signature.quotedAs : null}
+					completeHref={editBlockHref(signature.complete ? null : signature.missing)}
+					withdrawals={withdrawals}
+				/>
 				{testimonials.length > 0 ? (
-					<section aria-labelledby="mes-temoignages" data-testid="mes-temoignages" className={CARD}>
+					<section aria-labelledby="mes-temoignages" data-testid="mes-temoignages" className="mt-6">
 						<h2 id="mes-temoignages" className={TITLE}>
 							Tes témoignages
 						</h2>
@@ -68,7 +59,6 @@ export default async function FeedbackPage() {
 								</li>
 							))}
 						</ul>
-						{hint === null ? null : <p className={`mt-4 text-sm ${SECONDARY}`}>{hint}</p>}
 					</section>
 				) : null}
 			</div>

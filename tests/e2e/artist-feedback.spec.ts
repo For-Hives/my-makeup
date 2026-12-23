@@ -1,5 +1,4 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { MESSAGE_SESSION } from '../../src/lib/dashboard/result'
 import { FEEDBACK_MESSAGES } from '../../src/lib/feedback/feedback'
 import { createAccount } from '../support/account-factory'
 import { violationsSevere } from '../support/axe'
@@ -106,7 +105,7 @@ const behindHeader = (page: Page, testId: string) =>
 		return !node.contains(document.elementFromPoint(left + width / 2, top + 4))
 	})
 
-const choose = (page: Page, title: string) => page.getByRole('radio', { name: new RegExp(`^${title}`) }).check()
+const choose = (page: Page, title: string) => page.getByRole('radio', { name: title, exact: true }).check()
 
 test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 	test('de l’invitation au témoignage cité, puis l’accord retiré ; l’invitation ne revient pas', async ({
@@ -127,16 +126,21 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 
 		await invite.getByRole('link', { name: 'Donner mon avis' }).click()
 		await expect(page).toHaveURL(/\/auth\/profil\/avis$/)
-		await expect(page.getByRole('heading', { level: 1, name: 'Ton avis sur My Makeup' })).toBeVisible()
+		await expect(page.getByRole('heading', { level: 1, name: 'Ton avis' })).toBeVisible()
 		await expect(page.getByRole('navigation', { name: 'Retour' }).getByRole('link')).toHaveAttribute(
 			'href',
 			'/auth/profil'
 		)
 		await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
 		await expect(page.getByRole('checkbox')).toHaveCount(0)
+		// The three choices: one line, 44 px high.
+		const choices = await Promise.all((await page.locator('fieldset label').all()).map(label => label.boundingBox()))
+		expect(choices).toHaveLength(3)
+		expect(new Set(choices.map(box => box?.y)).size).toBe(1)
+		for (const box of choices) expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
 		await shoot(page, 'page')
 
-		await choose(page, 'Un témoignage')
+		await choose(page, 'Témoignage')
 		const consent = page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ })
 		await expect(consent).not.toBeChecked()
 		await page.getByLabel('Ton message').fill(TESTIMONIAL)
@@ -146,27 +150,25 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await shoot(page, 'temoignage')
 		await page.getByRole('button', { name: 'Envoyer' }).click()
 
-		await expect(page.getByTestId('avis-envoye')).toHaveText(
-			'Merci pour ton témoignage ! Nous pourrons le citer, signé « Léa, Annecy ».'
-		)
+		await expect(page.getByTestId('avis-envoye')).toHaveText('Merci !')
 		// The page got shorter: the confirmation is under the sticky header of the site, never behind it.
 		expect(await behindHeader(page, 'avis-envoye')).toBe(false)
 		const testimonial = page.getByTestId('mon-temoignage')
 		await expect(testimonial).toHaveCount(1)
-		await expect(testimonial.getByTestId('accord')).toContainText('Tu nous autorises à le citer, signé « Léa, Annecy »')
+		await expect(testimonial.getByTestId('accord')).toHaveText('Publiable')
 		await shoot(page, 'envoye')
-		const { docs } = await (await testPayload()).find({
-			collection: 'artist-feedback',
-			depth: 0,
-			where: { pro: { equals: account.id } },
-		})
+		// What she allowed is stored under the very signature she read next to the box.
+		const docs = await feedbackOf(account.id)
+		expect(docs).toMatchObject([{ message: TESTIMONIAL, quotedAs: 'Léa, Annecy', consentAt: expect.any(String) }])
 		const id = docs[0]?.id as number
 		await expect.poll(() => teamMails(id)).toEqual(['Nouvel avis d’une maquilleuse : un témoignage'])
 
 		await testimonial.getByRole('button', { name: 'Retirer mon accord' }).click()
-		await expect(testimonial.getByTestId('accord')).toContainText('Nous ne citerons plus ce témoignage.')
+		await expect(testimonial.getByTestId('accord')).toHaveText('Accord retiré')
 		await expect(testimonial.getByTestId('accord')).toBeFocused()
-		// Nothing on the page still says that it may be quoted.
+		expect(await feedbackOf(account.id)).toMatchObject([{ quotedAs: null, withdrawnAt: expect.any(String) }])
+		// Nothing on the page still says that it may be published.
+		await expect(page.getByText('Publiable')).toHaveCount(0)
 		await expect(page.getByTestId('avis-envoye')).toHaveCount(0)
 		await expect(testimonial.getByRole('button')).toHaveCount(0)
 		await shoot(page, 'retire')
@@ -174,16 +176,16 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 			.poll(() => teamMails(id))
 			.toEqual(['Nouvel avis d’une maquilleuse : un témoignage', 'Accord retiré pour un témoignage'])
 		await page.reload()
-		await expect(testimonial.getByTestId('accord')).toContainText('Accord retiré le')
+		await expect(testimonial.getByTestId('accord')).toHaveText('Accord retiré')
 		// Read on the page loaded again: right after an action, Next takes the title of the document away and puts it back.
-		await expect(page).toHaveTitle(/Ton avis sur My Makeup/)
+		await expect(page).toHaveTitle(/Ton avis/)
 		expect(await violationsSevere(page)).toEqual([])
 
 		// The first message closed the invitation; the card of her account stays, and leads here.
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toBeVisible()
 		await expect(invite).toHaveCount(0)
-		await page.getByTestId('mes-avis').getByRole('link', { name: 'Écrire à l’équipe' }).click()
+		await page.getByTestId('mes-avis').getByRole('link', { name: 'Donner mon avis' }).click()
 		await expect(page).toHaveURL(/\/auth\/profil\/avis$/)
 	})
 
@@ -223,11 +225,11 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await page.getByTestId('mes-avis').getByRole('link').click()
 		// An empty send says what is missing, under each field.
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('erreur-kind')).toHaveText('Choisis ce que tu veux nous envoyer.')
-		await expect(page.getByTestId('erreur-message')).toHaveText('Écris ton message : 10 caractères au moins.')
+		await expect(page.getByTestId('erreur-kind')).toHaveText('Idée, problème ou témoignage ?')
+		await expect(page.getByTestId('erreur-message')).toHaveText('Écris au moins 10 caractères.')
 		await shoot(page, 'erreurs')
 
-		await choose(page, 'Un témoignage')
+		await choose(page, 'Témoignage')
 		await expect(page.getByRole('checkbox')).toHaveCount(0)
 		await expect(page.getByRole('link', { name: 'Compléter mon profil' })).toHaveAttribute(
 			'href',
@@ -236,8 +238,9 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await shoot(page, 'sans-signature')
 		await page.getByLabel('Ton message').fill('Un témoignage pour l’équipe seulement.')
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('avis-envoye')).toHaveText('Merci pour ton témoignage ! Seule l’équipe le lira.')
-		await expect(page.getByTestId('accord')).toHaveText('Seule l’équipe le lit.')
+		await expect(page.getByTestId('avis-envoye')).toHaveText('Merci !')
+		await expect(page.getByTestId('accord')).toHaveText('Lu par l’équipe seulement')
+		expect(await feedbackOf(account.id)).toMatchObject([{ quotedAs: null, consentAt: null }])
 	})
 
 	test('elle écrit, complète son profil dans un autre onglet et revient : son texte est là, et la case est apparue', async ({
@@ -247,7 +250,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		const account = await artist(false)
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil/avis')
-		await choose(page, 'Un témoignage')
+		await choose(page, 'Témoignage')
 		await page.getByLabel('Ton message').fill(TESTIMONIAL)
 		const opened = context.waitForEvent('page')
 		await page.getByRole('link', { name: 'Compléter mon profil' }).click()
@@ -261,13 +264,14 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
 
 		const policy = context.waitForEvent('page')
-		await page.getByTestId('accord-citation').getByRole('link', { name: 'Politique de confidentialité' }).click()
-		await expect(await policy).toHaveURL(/\/politique-de-confidentialite$/)
+		await page.getByTestId('accord-citation').getByRole('link', { name: 'En savoir plus' }).click()
+		await expect(await policy).toHaveURL(/\/politique-de-confidentialite#avis-des-maquilleuses$/)
 		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
 
-		// Sent without the box: her space says how to allow it afterwards.
+		// Sent without the box: for the team only, and stored so.
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('mes-temoignages')).toContainText('envoie-le à nouveau en cochant la case')
+		await expect(page.getByTestId('accord')).toHaveText('Lu par l’équipe seulement')
+		expect(await feedbackOf(account.id)).toMatchObject([{ quotedAs: null, consentAt: null }])
 		await shoot(page, 'sans-accord')
 	})
 
@@ -278,22 +282,23 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		const account = await artist(false)
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil/avis')
-		await choose(page, 'Un témoignage')
+		await choose(page, 'Témoignage')
 		await page.getByLabel('Ton message').fill(TESTIMONIAL)
 		await changeProfile(account.id, { firstName: 'Léa', city: { name: 'Annecy', inseeCode: '74010' } })
 
+		// A mark on this document: a page loaded again, even later, would not carry it.
+		await page.evaluate(() => document.documentElement.setAttribute('data-same-document', ''))
 		await context.setOffline(true)
 		const failed = page.waitForEvent('requestfailed')
 		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 		await failed
-		// A page loaded again would leave the form: long enough for it to happen.
-		await page.waitForTimeout(1500)
 		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
 
 		await context.setOffline(false)
 		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 		await expect(page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ })).not.toBeChecked()
 		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
+		await expect(page.locator('html')).toHaveAttribute('data-same-document', '')
 	})
 
 	test('sa ville change entre l’affichage et l’envoi : l’accord est redemandé sous la nouvelle signature', async ({
@@ -303,7 +308,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		const account = await artist(true)
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil/avis')
-		await choose(page, 'Un témoignage')
+		await choose(page, 'Témoignage')
 		await page.getByLabel('Ton message').fill(TESTIMONIAL)
 		await page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ }).check()
 		await changeProfile(account.id, { city: { name: 'Nantes', inseeCode: '44109' } })
@@ -316,7 +321,8 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await shoot(page, 'signature-changee')
 		await consent.check()
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('avis-envoye')).toContainText('signé « Léa, Nantes »')
+		await expect(page.getByTestId('avis-envoye')).toHaveText('Merci !')
+		expect(await feedbackOf(account.id)).toMatchObject([{ quotedAs: 'Léa, Nantes', consentAt: expect.any(String) }])
 	})
 
 	test('session perdue pendant qu’elle écrit : c’est dit, son texte reste, rien n’est enregistré', async ({
@@ -326,11 +332,11 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		const account = await artist(false)
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil/avis')
-		await choose(page, 'Une idée')
+		await choose(page, 'Idée')
 		await page.getByLabel('Ton message').fill('Une idée écrite trop longtemps.')
 		await context.clearCookies()
 		await page.getByRole('button', { name: 'Envoyer' }).click()
-		await expect(page.getByTestId('erreur-avis')).toHaveText(MESSAGE_SESSION)
+		await expect(page.getByTestId('erreur-avis')).toHaveText(FEEDBACK_MESSAGES.signedOut)
 		await expect(page.getByLabel('Ton message')).toHaveValue('Une idée écrite trop longtemps.')
 		expect(await feedbackOf(account.id)).toEqual([])
 	})
@@ -378,7 +384,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		const gestures = [
 			await intercept('/auth/profil', () => page.getByRole('button', { name: 'Non merci' }).click()),
 			await intercept('/auth/profil/avis', async () => {
-				await choose(page, 'Une idée')
+				await choose(page, 'Idée')
 				await page.getByLabel('Ton message').fill('Une idée rejouée par une autre.')
 				await page.getByRole('button', { name: 'Envoyer' }).click()
 			}),

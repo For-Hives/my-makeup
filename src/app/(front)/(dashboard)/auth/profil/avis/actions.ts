@@ -7,7 +7,6 @@ import type { Payload } from 'payload'
 import { DEFAULT_DASHBOARD } from '@/lib/auth/return-to'
 import { artistProfile } from '@/lib/dashboard/my-profile'
 import { requestUser } from '@/lib/dashboard/request'
-import { MESSAGE_SESSION } from '@/lib/dashboard/result'
 import { payloadSendEmail } from '@/lib/emails/send'
 import { serverEnv } from '@/lib/env'
 import { FEEDBACK_MESSAGES, FEEDBACK_PATH, type FeedbackState, readFeedbackValues } from '@/lib/feedback/feedback'
@@ -42,7 +41,7 @@ function teamMail(payload: Payload): TeamMail {
 export async function sendMyFeedback(_previous: FeedbackState, form: FormData): Promise<FeedbackState> {
 	const context = await requestUser()
 	if (context === null || context.utilisateur.collection !== 'pros')
-		return { values: readFeedbackValues(form), failure: MESSAGE_SESSION }
+		return { values: readFeedbackValues(form), failure: FEEDBACK_MESSAGES.signedOut }
 	const { payload, utilisateur: user } = context
 	if (await originRefused(payload)) return { values: readFeedbackValues(form), failure: FEEDBACK_MESSAGES.notSaved }
 
@@ -74,7 +73,7 @@ export type WithdrawState = null | { done: true } | { failure: string }
 /** Takes back the consent given for one of her testimonials. */
 export async function withdrawMyConsent(_previous: WithdrawState, form: FormData): Promise<WithdrawState> {
 	const context = await requestUser()
-	if (context === null || context.utilisateur.collection !== 'pros') return { failure: MESSAGE_SESSION }
+	if (context === null || context.utilisateur.collection !== 'pros') return { failure: FEEDBACK_MESSAGES.signedOut }
 	const { payload, utilisateur: user } = context
 	if (await originRefused(payload)) return { failure: FEEDBACK_MESSAGES.notWithdrawn }
 

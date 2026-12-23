@@ -12,10 +12,7 @@ import {
 	type FeedbackState,
 	inviteIsOpen,
 	isQuotable,
-	type MyTestimonial,
-	quoteHint,
 	readFeedbackValues,
-	sentText,
 } from '@/lib/feedback/feedback'
 import { signatureOf } from '@/lib/feedback/signature'
 import { openWindow } from '../support/dom-react'
@@ -33,7 +30,7 @@ describe('ce qu’elle envoie', () => {
 	test('sans nature et sans texte, chaque champ dit ce qui manque', () => {
 		expect(checkFeedback(values({}))).toEqual({
 			ok: false,
-			errors: { kind: 'Choisis ce que tu veux nous envoyer.', message: 'Écris ton message : 10 caractères au moins.' },
+			errors: { kind: 'Idée, problème ou témoignage ?', message: 'Écris au moins 10 caractères.' },
 		})
 		expect(checkFeedback(values({ kind: 'autre', message: 'Un texte assez long.' }))).toEqual({
 			ok: false,
@@ -48,7 +45,7 @@ describe('ce qu’elle envoie', () => {
 		expect(message('a'.repeat(2000)).ok).toBe(true)
 		expect(message('a'.repeat(2001))).toEqual({
 			ok: false,
-			errors: { message: 'Ton message ne doit pas dépasser 2000 caractères.' },
+			errors: { message: '2000 caractères maximum.' },
 		})
 		expect(message(`${'a'.repeat(1998)}\r\nb`).ok).toBe(true)
 		expect(message('Une ligne\r\nune \0autre')).toEqual({ ok: true, kind: 'idea', message: 'Une ligne\nune autre' })
@@ -106,34 +103,13 @@ describe('quand un témoignage peut être cité', () => {
 		expect(isQuotable({ pro: null, kind: 'testimonial', consentAt: NOON })).toBe(false)
 	})
 
-	test('le dernier témoignage pas citable dit comment donner l’accord, jamais une consigne impossible', () => {
-		const one = (quotable: boolean, withdrawn = false): MyTestimonial => ({
-			id: 1,
-			message: 'Un témoignage fictif.',
-			quotable,
-			withdrawn,
-			consentText: '',
-		})
-		expect(quoteHint([], true)).toBeNull()
-		expect(quoteHint([one(false)], true)).toContain('envoie-le à nouveau en cochant la case')
-		expect(quoteHint([one(false)], false)).toBeNull()
-		expect(quoteHint([one(false, true)], true)).toBe('Tu as changé d’avis ? Envoie un nouveau témoignage.')
-		// Sent again with the box: the older one asks for nothing any more.
-		expect(quoteHint([one(true), one(false)], true)).toBeNull()
-	})
-
-	test('son espace dit où en est l’accord, à la date de Paris', () => {
-		const given = {
-			pro: 1,
-			kind: 'testimonial',
-			quotedAs: 'Léa, Annecy',
-			consentAt: '2026-12-21T23:30:00.000Z',
-		} as const
-		expect(consentText(given)).toBe('Tu nous autorises à le citer, signé « Léa, Annecy », depuis le 22 décembre 2026.')
-		expect(consentText({ ...given, quotedAs: null, withdrawnAt: NOON })).toStartWith(
-			'Accord retiré le 22 décembre 2026. Nous ne citerons plus ce témoignage.'
-		)
-		expect(consentText({ pro: 1, kind: 'testimonial' })).toBe('Seule l’équipe le lit.')
+	test('son espace dit où en est l’accord', () => {
+		const given = { pro: 1, kind: 'testimonial', consentAt: NOON } as const
+		expect(consentText(given)).toBe('Publiable')
+		expect(consentText({ ...given, withdrawnAt: NOON })).toBe('Accord retiré')
+		expect(consentText({ pro: 1, kind: 'testimonial' })).toBe('Lu par l’équipe seulement')
+		// Never « Publiable » when the one rule says no.
+		expect(consentText({ ...given, pro: null })).toBe('Lu par l’équipe seulement')
 	})
 
 	test('l’invitation est ouverte tant que rien ne l’a fermée', () => {
@@ -183,13 +159,12 @@ describe('les courriels à l’équipe', () => {
 describe('les deux cartes de « Mon espace »', () => {
 	test('l’invitation mène à la page et se ferme ; la carte du compte mène à la même page', () => {
 		const invite = renderToStaticMarkup(<FeedbackInvite close={async () => undefined} />)
-		expect(pageText(invite)).toContain('Deux minutes suffisent, et l’équipe lit tout.')
+		expect(pageText(invite)).toContain('Ton avis sur My Makeup ?')
 		expect(invite).toContain('href="/auth/profil/avis"')
 		expect(invite).toContain('Non merci')
 		const card = renderToStaticMarkup(<FeedbackAccountCard />)
 		expect(card).toContain('href="/auth/profil/avis"')
 		expect(pageText(card)).toContain('Donner mon avis')
-		expect(pageText(card)).toContain('laisse un témoignage')
 	})
 })
 
@@ -223,7 +198,11 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		await dom.cliquer(radio(zone, 'testimonial'))
 		expect(box(zone)?.checked).toBe(false)
 		expect(zone.textContent).toContain(
-			'J’autorise My Makeup à citer ce témoignage, signé « Léa, Annecy », sur son site et sur ses réseaux sociaux, pour faire connaître My Makeup.'
+			'Vous pouvez le publier sur le site et les réseaux de My Makeup, signé « Léa, Annecy ».'
+		)
+		// Said before she ticks it: she can take it back.
+		expect(zone.querySelector(`#${box(zone)?.getAttribute('aria-describedby')}`)?.textContent).toBe(
+			'Tu peux retirer ton accord ici.'
 		)
 		// Going away and back never leaves it ticked.
 		const ticked = box(zone)
@@ -259,7 +238,7 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 
 	test('un lien du formulaire s’ouvre dans un autre onglet : ce qu’elle a écrit reste', async () => {
 		for (const [quotedAs, href] of [
-			['Léa, Annecy', '/politique-de-confidentialite'],
+			['Léa, Annecy', '/politique-de-confidentialite#avis-des-maquilleuses'],
 			[null, COMPLETE],
 		] as const) {
 			const zone = await dom.monter(form(async () => null, quotedAs))
@@ -274,8 +253,8 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		const zone = await dom.monter(form(async () => null, null))
 		await dom.cliquer(radio(zone, 'testimonial'))
 		expect(box(zone)).toBeNull()
-		expect(zone.textContent).toContain('Pour autoriser la citation, il nous faut ton prénom et ta ville.')
-		expect(zone.querySelector(`a[href="${COMPLETE}"]`)?.textContent).toBe('Compléter mon profil')
+		expect(zone.textContent).toContain('Pour qu’on le publie, ajoute ton prénom et ta ville.')
+		expect(zone.querySelector(`a[href="${COMPLETE}"]`)?.textContent).toBe('Compléter mon profil (nouvel onglet)')
 	})
 
 	test('un refus rend le choix, le texte et la case, et le premier champ en erreur prend le focus', async () => {
@@ -340,26 +319,14 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		expect(sends).toBe(1)
 		answer({ sent: { kind: 'testimonial', quotedAs: null } })
 		const confirmation = await dom.attendre(() => zone.querySelector('[data-testid="avis-envoye"]'))
-		expect(confirmation.textContent).toBe('Merci pour ton témoignage ! Seule l’équipe le lira.')
+		expect(confirmation.textContent).toBe('Merci !')
 		expect(dom.w.document.activeElement).toBe(confirmation)
 
-		await dom.cliquer(dom.bouton('Envoyer un autre message'))
+		await dom.cliquer(dom.bouton('Écrire encore'))
 		expect(dom.champ('Ton message').value).toBe('')
 		expect(radio(zone, 'testimonial').checked).toBe(false)
 		// The button is gone: the focus is on the first choice, not lost on the page.
 		expect(dom.w.document.activeElement).toBe(radio(zone, 'idea'))
-	})
-
-	test('les trois confirmations', () => {
-		expect(sentText({ kind: 'problem', quotedAs: null })).toBe(
-			'Merci, ton message est bien arrivé. L’équipe va le lire. Si My Makeup t’aide, tu peux aussi nous laisser un témoignage.'
-		)
-		expect(sentText({ kind: 'testimonial', quotedAs: 'Léa, Annecy' })).toBe(
-			'Merci pour ton témoignage ! Nous pourrons le citer, signé « Léa, Annecy ».'
-		)
-		expect(sentText({ kind: 'testimonial', quotedAs: null })).toBe(
-			'Merci pour ton témoignage ! Seule l’équipe le lira.'
-		)
 	})
 
 	test('« Retirer mon accord » envoie le numéro du témoignage, et dit un échec sans rien promettre', async () => {
@@ -368,18 +335,18 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 			sent.push(data.get('id'))
 			return { failure: FEEDBACK_MESSAGES.notWithdrawn }
 		}
-		const zone = await dom.monter(<TestimonialConsent id={12} text="Accord donné." quotable withdraw={withdraw} />)
+		const zone = await dom.monter(<TestimonialConsent id={12} text="Publiable" quotable withdraw={withdraw} />)
 		await dom.cliquer(dom.bouton('Retirer mon accord'))
 		await dom.attendre(() => zone.querySelector('[role="alert"] p'))
 		expect(sent).toEqual(['12'])
 		expect(zone.querySelector('[role="alert"]')?.textContent).toBe(
-			'Ton accord n’a pas pu être retiré. Réessaie dans un instant, ou écris à contact@my-makeup.fr.'
+			'Ton accord n’est pas retiré. Réessaie ou écris à contact@my-makeup.fr.'
 		)
 	})
 
 	test('sans accord à retirer, pas de bouton', async () => {
 		const zone = await dom.monter(
-			<TestimonialConsent id={12} text="Seule l’équipe le lit." quotable={false} withdraw={async () => null} />
+			<TestimonialConsent id={12} text="Lu par l’équipe seulement" quotable={false} withdraw={async () => null} />
 		)
 		expect(zone.querySelector('button')).toBeNull()
 	})
