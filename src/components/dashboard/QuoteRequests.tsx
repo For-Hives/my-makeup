@@ -13,7 +13,7 @@ const SHOWN = 3
  * « Demandes de devis » (issue 1003): the quote requests clients sent from her profile, the newest first, with
  * their status. Her own and nobody else's: the list is read by the profile of her session. `quotes` is `null`
  * when the reading failed. A request comes by email too; this card keeps them in one place. The latest are
- * shown, the older ones folded; the fold is open as long as it holds a new one.
+ * shown, the older ones folded; the fold opens when it holds a new one, and stays open once that one is answered.
  *
  * The contact of the client is shown here, to her alone: a page of the space is never shared nor listed by a search engine.
  */
@@ -110,10 +110,10 @@ function QuoteList({ quotes, mark }: { quotes: readonly MyQuote[]; mark: (form: 
 							) : (
 								<button
 									type="submit"
-									aria-label={`Pas encore répondu à ${quote.clientFirstName}`}
+									aria-label={`Annuler : pas encore répondu à ${quote.clientFirstName}`}
 									className={`${LINK} px-2 text-sm`}
 								>
-									Pas encore répondu
+									Annuler
 								</button>
 							)}
 						</form>

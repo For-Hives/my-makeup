@@ -101,10 +101,11 @@ function NextStep({ progress }: { progress: Progress }) {
 					>
 						{next.action}
 					</a>
-					{next.critere === 'reseaux' ? (
+					{progress.rankedLast || next.critere === 'reseaux' ? (
 						<div data-testid="avancement-sans-contact" className="mt-3">
 							{progress.rankedLast ? <p>{RANKED_LAST_TEXT}</p> : null}
-							<PhoneLink />
+							{/* Beside another step, no second link: the contact is in the fold. */}
+							{next.critere === 'reseaux' ? <PhoneLink /> : null}
 						</div>
 					) : null}
 				</>
@@ -128,8 +129,8 @@ function NextStep({ progress }: { progress: Progress }) {
 /**
  * Where her page stands (issue 1073), in one title: online, a draft, incomplete, paused, or hidden by the team (with its reason and an
  * address to write to). Then the one thing to do next, a link to the block of the edit mode that completes it; the other
- * points are folded. Nothing is computed here: the reading is `profileProgress`, by the single rule of a profile, and
- * the block of each point is `CRITERION_BLOCK`. `children` are the rest of the card: her address, her availability. A
+ * points are folded. The account of the team has its title alone: nothing it fills would publish its page. Nothing is
+ * computed here: the reading is `profileProgress`, by the single rule of a profile, and the block of each point is `CRITERION_BLOCK`. `children` are the rest of the card: her address, her availability. A
  * server component: the page renders again after each save.
  */
 export function OverviewStatus({ progress, children }: { progress: Progress; children?: ReactNode }) {
@@ -158,7 +159,7 @@ export function OverviewStatus({ progress, children }: { progress: Progress; chi
 						Écrire à {HIDDEN_CONTACT_EMAIL}
 					</a>
 				</div>
-			) : (
+			) : state.code === 'internal' ? null : (
 				<NextStep progress={progress} />
 			)}
 			{children}

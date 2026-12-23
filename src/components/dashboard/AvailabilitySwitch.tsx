@@ -2,11 +2,13 @@
 
 import { useRef, useState } from 'react'
 import { trackSave } from '@/lib/dashboard/analytics'
-import type { AvailabilityValues } from '@/lib/dashboard/availability'
+import { type AvailabilityValues, PAUSED_TEXT } from '@/lib/dashboard/availability'
 import { FAILURE_MESSAGE, type SaveResult } from '@/lib/dashboard/result'
-import { ROW } from './overview/card'
+import { ROW, SECONDARY } from './overview/card'
 
 export type AvailabilityUpload = (valeurs: AvailabilityValues) => Promise<SaveResult<AvailabilityValues>>
+
+const PAUSED_ID = 'disponibilite-en-pause'
 
 /**
  * The switch of the card « Disponibilité » (ticket 124). It shows the stored state and changes it
@@ -14,8 +16,8 @@ export type AvailabilityUpload = (valeurs: AvailabilityValues) => Promise<SaveRe
  * switch where it was and says so. While a save is under way the switch is locked, so a double
  * click or a held key sends one request; a held Space or Enter does not toggle it again.
  *
- * The place of the knob says the state, never the colour alone; the page writes what being
- * unavailable costs her, read again from the database after a save.
+ * The place of the knob says the state, never the colour alone; while she is unavailable, a line says what it costs her,
+ * tied to the switch.
  */
 export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolean; envoyer: AvailabilityUpload }) {
 	const [state, setState] = useState(disponible)
@@ -61,6 +63,7 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 				type="button"
 				role="switch"
 				aria-checked={state}
+				aria-describedby={state ? undefined : PAUSED_ID}
 				aria-busy={pending}
 				disabled={pending}
 				onClick={() => void toggle()}
@@ -78,6 +81,11 @@ export function AvailabilitySwitch({ disponible, envoyer }: { disponible: boolea
 					<span className="h-5 w-5 rounded-full bg-white" />
 				</span>
 			</button>
+			{state ? null : (
+				<p id={PAUSED_ID} className={`text-sm ${SECONDARY}`}>
+					{PAUSED_TEXT}
+				</p>
+			)}
 			<p role="status" className="sr-only">
 				{announcement}
 			</p>

@@ -1,7 +1,6 @@
 /**
  * Where her profile stands, at the top of her space (ticket 138; plan 01 §3.3 P7.1; plan 02 U01-U08):
- * the percentage of completeness, the state, what the state changes for her, and what she lacks,
- * each point linked to the card of its section.
+ * the percentage of completeness, the state, and what she lacks, each point linked to the card of its section.
  *
  * Nothing is computed here: the score, the flags and the conditions come from the single definition
  * of a profile (src/lib/profile/completeness.ts), read through the same mapping the server uses at
@@ -64,8 +63,6 @@ export interface Progress {
 	/** True when her page is publishable and Google may index it (`indexable` of the single rule). */
 	readonly indexable: boolean
 	readonly titre: string
-	/** What the state changes for her, in French. */
-	readonly consequence: string
 	/** What she lacks, in the display order of the criteria; the required ones first. */
 	readonly manques: readonly Missing[]
 	/**
@@ -77,7 +74,7 @@ export interface Progress {
 	readonly reason: string | null
 	/**
 	 * True when she is listed in principle but set herself unavailable: her page stays online and the
-	 * search leaves her out (ticket 292). The button « Reprendre les demandes » goes with it.
+	 * search leaves her out (ticket 292).
 	 */
 	readonly enPause: boolean
 }
@@ -128,9 +125,12 @@ export function overviewStatus(progress: Pick<Progress, 'etat' | 'titre' | 'enPa
 	}
 }
 
-/** True when a point stands between her page and « publiable »: her space then shows it as its main button. */
+/**
+ * True when a point stands between her page and « publiable »: her space then shows it as its main button. Never for a page
+ * the team hid nor for the account of the team: nothing she fills would publish them.
+ */
 export const hasRequiredStep = (progress: Pick<Progress, 'etat' | 'manques'>): boolean =>
-	progress.etat !== 'masque' && progress.manques.some(point => point.requis)
+	progress.etat !== 'masque' && progress.etat !== 'interne' && progress.manques.some(point => point.requis)
 
 /** True when her address is shown: her page is publishable, so it is online (ticket 306). */
 export const pageIsOnline = (avancement: Pick<Progress, 'etat'>): boolean => avancement.etat === 'publiable'
@@ -158,7 +158,7 @@ const ACTION: Record<Criterion, string> = {
 	specialite: 'Choisis ta spécialité',
 	nom_artiste: 'Ajoute ton nom d’artiste',
 	ville: 'Choisis ta ville',
-	description: `Écris ta description (${DESCRIPTION_MIN} lettres)`,
+	description: `Décris-toi en ${DESCRIPTION_MIN} lettres minimum`,
 	photo: 'Ajoute ta photo',
 	competences: 'Ajoute une compétence',
 	experiences: 'Ajoute une expérience',
@@ -230,29 +230,8 @@ const TITLES: Record<DisplayedState, string> = {
 /** The title of an online page she set on pause. */
 const PAUSED_TITLE = 'Tu es en pause'
 
-/** What the space says to a makeup artist who set herself unavailable (ticket 292): one sentence. */
-export const PAUSE_TEXT = 'Tu es en pause : ta page reste en ligne, mais tu n’apparais pas dans la recherche.'
-
 /** The address to write to about a hidden page (ticket 292). */
 export const HIDDEN_CONTACT_EMAIL = PUBLISHER.email
-
-function hiddenText(reason: string | null): string {
-	const said = reason === null ? '' : `Motif : ${reason} `
-	return `${said}Écris-nous à ${HIDDEN_CONTACT_EMAIL} pour en parler.`
-}
-
-/** What the space says to a published artist whose page Google may not index yet. */
-const PUBLISHED_NOT_INDEXED_TEXT =
-	'Ton profil apparaît dans la recherche. Pour que Google le trouve aussi, ajoute une description d’au moins 100 caractères, et une prestation avec un prix ou des photos.'
-
-const CONSEQUENCES: Record<DisplayedState, string> = {
-	vide: 'Un profil entièrement vide n’est pas listé dans la recherche. Dès que tu ajoutes une photo, ta ville, ta spécialité ou un moyen de te contacter, il y apparaît.',
-	incomplet:
-		'Ton profil apparaît dans la recherche, mais il n’est pas encore publié : il te faut une photo, ta ville, ta spécialité et un moyen de te contacter, et Google ne peut pas encore te trouver.',
-	publiable: 'Ton profil apparaît dans la recherche et Google peut maintenant te trouver.',
-	interne: 'Ce compte est celui de l’équipe : son profil n’est jamais publiable, et Google ne le trouve pas.',
-	masque: '',
-}
 
 /**
  * The progress of a profile, by the single definition: what the server stores at every save is
@@ -297,13 +276,6 @@ export function profileProgress(profil: DashboardProfile): Progress {
 		etat: state,
 		indexable: reading.indexable,
 		titre: hidden && profil.moderationAction === 'suspend' ? SUSPENDED_TITLE : TITLES[state],
-		consequence: hidden
-			? hiddenText(reason)
-			: paused
-				? PAUSE_TEXT
-				: state === 'publiable' && !reading.indexable
-					? PUBLISHED_NOT_INDEXED_TEXT
-					: CONSEQUENCES[state],
 		manques: [
 			...missing.filter(m => m.requis),
 			...missing.filter(m => !m.requis && m.google),

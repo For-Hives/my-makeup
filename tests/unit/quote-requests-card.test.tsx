@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { act, useState } from 'react'
 import { QuoteRequests } from '@/components/dashboard/QuoteRequests'
 import type { MyQuote } from '@/lib/quote/dashboard'
 import type { QuoteStatus } from '@/lib/quote/request'
@@ -37,6 +38,44 @@ describe('la carte des demandes', () => {
 		expect(fold(zone)?.open).toBe(true)
 	})
 
+	/** The card, and what the page does after « J’ai répondu »: it is drawn again with what is stored. */
+	async function livingCard(first: MyQuote[]) {
+		let show: (quotes: MyQuote[]) => void = () => undefined
+		function Page() {
+			const [quotes, setQuotes] = useState(first)
+			show = setQuotes
+			return <QuoteRequests quotes={quotes} mark={async () => {}} />
+		}
+		const zone = await jsdomWindow.monter(<Page />)
+		return { zone, redraw: (quotes: MyQuote[]) => act(async () => show(quotes)) }
+	}
+
+	test('« J’ai répondu » sur une demande dépliée : le repli reste ouvert, le bouton garde le focus', async () => {
+		const { zone, redraw } = await livingCard([quote(1), quote(2), quote(3), quote(4, 'new')])
+		const button = jsdomWindow.bouton('J’ai répondu à Cliente 4', zone)
+		button.focus()
+
+		await redraw([quote(1), quote(2), quote(3), quote(4)])
+
+		expect(fold(zone)?.open).toBe(true)
+		const focused = jsdomWindow.w.document.activeElement
+		expect(focused?.textContent).toBe('Annuler')
+		expect(focused?.closest('details')?.open).toBe(true)
+	})
+
+	test('refermé par elle, il le reste ; une nouvelle demande qui y descend le rouvre', async () => {
+		const { zone, redraw } = await livingCard([quote(1), quote(2), quote(3), quote(4, 'new')])
+		const details = fold(zone)
+		if (details) details.open = false
+		await redraw([quote(1), quote(2, 'new'), quote(3), quote(4, 'new')])
+		expect(fold(zone)?.open).toBe(false)
+
+		const other = await livingCard([quote(1, 'new'), quote(2, 'new'), quote(3, 'new'), quote(4)])
+		expect(fold(other.zone)?.open).toBe(false)
+		await other.redraw([quote(5, 'new'), quote(1, 'new'), quote(2, 'new'), quote(3, 'new'), quote(4)])
+		expect(fold(other.zone)?.open).toBe(true)
+	})
+
 	test('trois ou moins : rien à déplier ; la durée de garde est dite', async () => {
 		const zone = await card([quote(1, 'new')])
 		expect(fold(zone)).toBeNull()
@@ -55,7 +94,7 @@ describe('la carte des demandes', () => {
 		])
 		expect(await names('answered')).toEqual([
 			['Répondre', 'Répondre à Cliente 1'],
-			['Pas encore répondu', 'Pas encore répondu à Cliente 1'],
+			['Annuler', 'Annuler : pas encore répondu à Cliente 1'],
 		])
 	})
 

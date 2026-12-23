@@ -18,5 +18,8 @@ export const availabilitySchema = z.strictObject({ disponible: z.boolean() })
 /** What is stored, read as the site reads it: only an explicit `false` is unavailable. */
 export const isAvailable = (stocke: boolean | null | undefined): boolean => stocke !== false
 
-/** Said under the switch while she is unavailable: what it costs her. */
-export const OUT_OF_SEARCH_TEXT = 'Tu n’apparais plus dans la recherche.'
+/**
+ * Said under the switch while she is unavailable: what it costs her. True of every page that has the switch, an empty one
+ * included: the search leaves her out (`isList`) and her page takes no quote request (`quoteFormShown`).
+ */
+export const PAUSED_TEXT = 'Tu n’es ni dans la recherche ni ouverte aux devis.'

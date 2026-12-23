@@ -86,7 +86,7 @@ test.describe('138 : où en est le profil', { tag: '@mobile' }, () => {
 		await expect(forGoogle).toHaveCount(2)
 		await expect(page.getByTestId('avancement-score')).not.toHaveText(before)
 		await expect(
-			page.getByTestId('avancement').getByRole('link', { name: /^Écris ta description/, includeHidden: true })
+			page.getByTestId('avancement').getByRole('link', { name: /^Décris-toi/, includeHidden: true })
 		).toHaveCount(0)
 	})
 })
@@ -196,10 +196,11 @@ test.describe('292 : le vrai statut, masqué ou en pause', { tag: '@mobile' }, (
 		await page.goto('/auth/profil')
 
 		const block = page.getByTestId('avancement')
-		const outOfSearch = block.getByText('Tu n’apparais plus dans la recherche.', { exact: true })
+		const outOfSearch = block.getByText('Tu n’es ni dans la recherche ni ouverte aux devis.', { exact: true })
 		await expect(outOfSearch).toBeVisible()
 		await page.screenshot({ path: test.info().outputPath('avancement-pause.png') })
 		const button = block.getByRole('switch', { name: 'Je suis disponible' })
+		await expect(button).toHaveAccessibleDescription('Tu n’es ni dans la recherche ni ouverte aux devis.')
 		const box = await button.boundingBox()
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
 		if (test.info().project.name === 'mobile') await button.tap()

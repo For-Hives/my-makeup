@@ -5,7 +5,7 @@ import { SignOutButtons } from '@/components/auth/SignOutButtons'
 import { AccountDeletion } from '@/components/dashboard/AccountDeletion'
 import { AvailabilitySwitch } from '@/components/dashboard/AvailabilitySwitch'
 import { ActivitySummary } from '@/components/dashboard/overview/AccountSummary'
-import { CARD, SECONDARY, TITLE } from '@/components/dashboard/overview/card'
+import { CARD, TITLE } from '@/components/dashboard/overview/card'
 import { OverviewHeader } from '@/components/dashboard/overview/OverviewHeader'
 import { OverviewStatus } from '@/components/dashboard/overview/OverviewStatus'
 import { PageOnline } from '@/components/dashboard/PageOnline'
@@ -17,7 +17,7 @@ import { readCheck } from '@/lib/activity/store'
 import { signInUrl } from '@/lib/auth/return-to'
 import { requireArtist } from '@/lib/auth/session'
 import { activityView } from '@/lib/dashboard/activity'
-import { isAvailable, OUT_OF_SEARCH_TEXT } from '@/lib/dashboard/availability'
+import { isAvailable } from '@/lib/dashboard/availability'
 import { readPasswordChangeMode } from '@/lib/dashboard/change-password'
 import { confirmationMode } from '@/lib/dashboard/deletion-confirmation'
 import { ensureProfile } from '@/lib/dashboard/empty-profile'
@@ -65,7 +65,6 @@ export default async function ProfilePage() {
 	const quotes = <QuoteRequests quotes={myQuotes} mark={markMyQuoteRequest} />
 	// Her SIRET and where its check stands: for her eyes only (issue 1004).
 	const activity = activityView(profile.siret, await readCheck(context.payload, profile.id))
-	const available = isAvailable(profile.available)
 
 	return (
 		<main
@@ -84,8 +83,7 @@ export default async function ProfilePage() {
 					{/* On a page the team hid, the switch would change nothing. */}
 					{progress.etat === 'masque' ? null : (
 						<div data-testid="carte-disponibilite" className="mt-3 border-[#E6DCD5] border-t pt-2">
-							<AvailabilitySwitch disponible={available} envoyer={saveMyAvailability} />
-							{available ? null : <p className={`text-sm ${SECONDARY}`}>{OUT_OF_SEARCH_TEXT}</p>}
+							<AvailabilitySwitch disponible={isAvailable(profile.available)} envoyer={saveMyAvailability} />
 						</div>
 					)}
 				</OverviewStatus>

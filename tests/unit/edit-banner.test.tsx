@@ -96,6 +96,21 @@ describe('editBanner', () => {
 		})
 		expect(banner({ id: 3, status: 'hidden' })).toMatchObject({ state: 'hidden' })
 	})
+
+	test('hidden or suspended: the reason when there is one, and the address to write to', () => {
+		const write = 'Écris-nous à contact@my-makeup.fr pour en parler.'
+		const hidden: DashboardProfile = { ...PUBLISHABLE, status: 'hidden', reason: ' Photos hors sujet. ' }
+		const note = `Motif : Photos hors sujet. ${write}`
+		expect(banner(hidden)).toEqual({ state: 'hidden', note })
+		expect(banner(hidden, { moderationAction: 'suspend' })).toEqual({ state: 'suspended', note })
+		expect(banner({ ...hidden, reason: '  ' })).toEqual({ state: 'hidden', note: write })
+	})
+
+	test('the account of the team: its own words, no list', () => {
+		const result = banner({ id: 4, specialty: 'CEO/CTO My Makeup' })
+		if (result.state !== 'internal') throw new Error(`expected internal, got ${result.state}`)
+		expect(result.note).toContain('jamais publiable')
+	})
 })
 
 describe('EditBanner', () => {

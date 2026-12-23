@@ -65,7 +65,7 @@ test.describe('141 : supprimer mon compte', { tag: '@mobile' }, () => {
 		expect((await page.request.get(`/profil/${slug}`)).status()).toBe(200)
 
 		await openWindow(page)
-		await expect(page.getByRole('dialog')).toContainText('toutes tes photos seront supprimés pour toujours')
+		await expect(page.getByRole('dialog')).toContainText('tes photos et tes demandes seront supprimés pour toujours')
 		await page.screenshot({ path: `test-results/essais/suppression-fenetre-${test.info().project.name}.png` })
 		expect(await violationsSevere(page)).toEqual([])
 

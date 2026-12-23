@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { PAUSED_TEXT } from '../../src/lib/dashboard/availability'
 import { createAccount, type TestAccount } from '../support/account-factory'
 import { violationsSevere } from '../support/axe'
 import { testPayload } from '../support/payload-test'
@@ -60,24 +61,24 @@ test.describe('124 : disponible ou indisponible', { tag: '@mobile' }, () => {
 	}) => {
 		const account = await artist(context)
 		await page.goto('/auth/profil')
-		await expect(card(page)).not.toContainText('Tu n’apparais plus')
+		await expect(card(page)).not.toContainText(PAUSED_TEXT)
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
 
 		if (test.info().project.name === 'mobile') await toggle(page).tap()
 		else await toggle(page).click()
 
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
-		await expect(card(page)).toContainText('Tu n’apparais plus dans la recherche.')
+		await expect(card(page)).toContainText(PAUSED_TEXT)
 		await expect(page.getByRole('status').filter({ hasText: 'Tu es en pause.' })).toBeVisible()
 		expect((await sheetOf(account)).available).toBe(false)
 
 		await page.reload()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
-		await expect(card(page)).toContainText('Tu n’apparais plus dans la recherche.')
+		await expect(card(page)).toContainText(PAUSED_TEXT)
 
 		await toggle(page).click()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
-		await expect(card(page)).not.toContainText('Tu n’apparais plus')
+		await expect(card(page)).not.toContainText(PAUSED_TEXT)
 		expect((await sheetOf(account)).available).toBe(true)
 		expect(await violationsSevere(page)).toEqual([])
 	})
@@ -86,7 +87,7 @@ test.describe('124 : disponible ou indisponible', { tag: '@mobile' }, () => {
 		await artist(context, null)
 		await page.goto('/auth/profil')
 
-		await expect(card(page)).not.toContainText('Tu n’apparais plus')
+		await expect(card(page)).not.toContainText(PAUSED_TEXT)
 		await expect(card(page)).not.toContainText('à compléter')
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
 	})
@@ -94,7 +95,7 @@ test.describe('124 : disponible ou indisponible', { tag: '@mobile' }, () => {
 	test('un échec : retour à l’état enregistré, le message le dit, rien n’est stocké', async ({ context, page }) => {
 		const account = await artist(context)
 		await page.goto('/auth/profil')
-		await expect(card(page)).not.toContainText('Tu n’apparais plus')
+		await expect(card(page)).not.toContainText(PAUSED_TEXT)
 		await page.route('**/auth/profil', route =>
 			route.request().method() === 'POST' ? route.abort() : route.continue()
 		)
@@ -103,7 +104,7 @@ test.describe('124 : disponible ou indisponible', { tag: '@mobile' }, () => {
 
 		await expect(page.getByRole('alert').filter({ hasText: 'L’enregistrement n’a pas abouti' })).toBeVisible()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
-		await expect(card(page)).not.toContainText('Tu n’apparais plus')
+		await expect(card(page)).not.toContainText(PAUSED_TEXT)
 		expect((await sheetOf(account)).available).toBe(true)
 	})
 
@@ -111,7 +112,7 @@ test.describe('124 : disponible ou indisponible', { tag: '@mobile' }, () => {
 		const account = await artist(context)
 		const uploads = followUploads(page)
 		await page.goto('/auth/profil')
-		await expect(card(page)).not.toContainText('Tu n’apparais plus')
+		await expect(card(page)).not.toContainText(PAUSED_TEXT)
 
 		await toggle(page).dblclick()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')

@@ -158,4 +158,46 @@ test.describe('1003 : le suivi dans son espace', { tag: '@mobile' }, () => {
 		await card.getByRole('button', { name: 'J’ai répondu à Camille' }).click()
 		await expect(card.getByTestId('mon-devis-statut')).toHaveText('Répondue')
 	})
+
+	test('la quatrième, nouvelle, est dépliée ; « J’ai répondu » ne la referme pas et garde le focus', async ({
+		context,
+		page,
+	}) => {
+		const { account, slug } = await publishedArtist()
+		const payload = await testPayload()
+		const { docs } = await payload.find({ collection: 'profiles', depth: 0, where: { slug: { equals: slug } } })
+		// The oldest first: the new one ends under the three latest.
+		for (const [clientFirstName, status] of [
+			['Inès', 'new'],
+			['Nora', 'answered'],
+			['Jeanne', 'answered'],
+			['Camille', 'answered'],
+		] as const)
+			await payload.create({
+				collection: 'quote-requests',
+				data: {
+					profile: docs[0]?.id ?? 0,
+					status,
+					mailStatus: 'sent',
+					eventDate: '2028-06-12',
+					place: 'Annecy',
+					serviceType: 'wedding',
+					message: 'Mariage civil.',
+					clientFirstName,
+					clientEmail: 'cliente@example.test',
+					consentAt: new Date().toISOString(),
+				},
+			})
+		await context.addCookies(account.session.cookies)
+		await page.goto('/auth/profil')
+		const fold = page.getByTestId('mes-devis-avant')
+		await expect(fold).toContainText('Inès')
+		await page.waitForLoadState('networkidle')
+		await fold.getByRole('button', { name: 'J’ai répondu à Inès' }).press('Enter')
+		await expect(fold.getByTestId('mon-devis-statut')).toHaveText('Répondue')
+		const undo = fold.getByRole('button', { name: 'Annuler : pas encore répondu à Inès' })
+		await expect(undo).toBeVisible()
+		await expect(undo).toBeFocused()
+		expect(await violationsSevere(page)).toEqual([])
+	})
 })

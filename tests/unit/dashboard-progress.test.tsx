@@ -2,7 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { OverviewStatus } from '@/components/dashboard/overview/OverviewStatus'
 import type { DashboardProfile } from '@/lib/dashboard/dashboard-profile'
 import { BLOCK_IDS, CRITERION_BLOCK, editBlockHref } from '@/lib/dashboard/edit-blocks'
-import { gaugePercent, overviewStatus, type Progress, pageIsOnline, profileProgress } from '@/lib/dashboard/progress'
+import {
+	gaugePercent,
+	hasRequiredStep,
+	overviewStatus,
+	type Progress,
+	pageIsOnline,
+	profileProgress,
+} from '@/lib/dashboard/progress'
 import { CRITERIA } from '@/lib/profile/completeness'
 import { ANNECY, caseDocument, completenessInV3, SHARED_CASE } from '../support/completeness-cases'
 import { openWindow } from '../support/dom-react'
@@ -58,7 +65,6 @@ describe('U01 : profil vide', () => {
 
 	test('état vide, avec ce qu’il change : pas listé dans la recherche', () => {
 		expect(empty.etat).toBe('vide')
-		expect(empty.consequence).toContain('n’est pas listé dans la recherche')
 	})
 
 	test('chaque manque mène à une carte qui existe', () => {
@@ -80,7 +86,6 @@ describe('U02 : profil complet', () => {
 	test('13 sur 13, 100 %, publiable, aucun manque', () => {
 		const a = profileProgress(FULL)
 		expect(a).toMatchObject({ score: 13, pourcentage: 100, etat: 'publiable', manques: [] })
-		expect(a.consequence).toContain('Google peut maintenant te trouver')
 	})
 })
 
@@ -99,9 +104,6 @@ describe('U04-U06 : actif mais pas publiable, les manques exacts', () => {
 		expect(a.etat).toBe('publiable')
 		expect(a.indexable).toBe(false)
 		expect(a.manques.filter(m => m.requis)).toEqual([])
-		expect(a.consequence).toContain('Google')
-		expect(a.consequence).toContain('100 caractères')
-		expect(a.consequence).not.toContain('Google peut maintenant te trouver')
 		expect(overviewStatus(a).code).toBe('visible')
 		expect(gaugePercent(a)).toBeLessThan(100)
 	})
@@ -177,15 +179,17 @@ describe('U07 : un compte interne n’est jamais publiable', () => {
 	test('complet, mais spécialité « CEO/CTO My Makeup » : état interne, pas publiable', () => {
 		const a = profileProgress({ ...FULL, specialty: 'CEO/CTO My Makeup' })
 		expect(a.etat).toBe('interne')
-		expect(a.consequence).toContain('jamais publiable')
 	})
-})
 
-describe('disponibilité', () => {
-	test('un profil publiable marqué indisponible le dit : il n’est pas dans la recherche', () => {
-		expect(profileProgress({ ...FULL, available: false }).consequence).toContain('Tu es en pause')
-		expect(profileProgress({ ...FULL, available: true }).consequence).not.toContain('pas disponible')
-		expect(profileProgress({ id: 2, available: false }).consequence).not.toContain('pas disponible')
+	test('rien ne lui est demandé pour une page qu’il n’aura jamais : ni étape, ni jauge, ni liste', async () => {
+		// Its city, its photo and its contact are missing: another account would be asked for them.
+		const team = profileProgress({ id: 2, specialty: 'CEO/CTO My Makeup' })
+		expect(team.manques.some(point => point.requis)).toBe(true)
+		expect(hasRequiredStep(team)).toBe(false)
+		expect(hasRequiredStep(profileProgress({ id: 2, specialty: 'Mariage' }))).toBe(true)
+		const zone = await panel(team)
+		expect(zone.textContent).toBe('Compte de l’équipe')
+		expect(zone.querySelector('a, details, [role="progressbar"]')).toBeNull()
 	})
 })
 
@@ -253,6 +257,11 @@ describe('le panneau affiché', () => {
 		expect(action(99)).toBe('Allonge ta description de 1 lettre')
 	})
 
+	test('la description absente : les 100 lettres sont un minimum', () => {
+		const point = profileProgress(without('description')).manques.find(missing => missing.critere === 'description')
+		expect(point?.action).toBe('Décris-toi en 100 lettres minimum')
+	})
+
 	test('chaque action tient en peu de mots', () => {
 		for (const profile of [
 			{ id: 2 },
@@ -312,14 +321,6 @@ describe('306 : la jauge compte d’abord les quatre indispensables, les bonus �
 		const internal = profileProgress({ ...FULL, specialty: 'CEO/CTO My Makeup' })
 		expect(pageIsOnline(internal)).toBe(false)
 	})
-
-	test('les états en mots : plus de « indexe », « Google peut maintenant te trouver »', () => {
-		const said = [FULL, { id: 2 }, without('networks'), { ...FULL, specialty: 'CEO/CTO My Makeup' }].map(
-			p => profileProgress(p).consequence
-		)
-		expect(said.join(' ')).not.toMatch(/index/)
-		expect(said[0]).toContain('Google peut maintenant te trouver')
-	})
 })
 
 describe('291 : un profil listé sans moyen de contact passe après les autres', () => {
@@ -348,6 +349,16 @@ describe('291 : un profil listé sans moyen de contact passe après les autres',
 		expect(notice?.querySelector('a')?.getAttribute('href')).toBe(editBlockHref('contacts'))
 	})
 
+	test('une autre étape d’abord : la phrase est dite quand même, sans second lien à côté', async () => {
+		const zone = await panel(profileProgress({ ...NO_CONTACT, mainPicture: null }))
+		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
+		expect(notice?.textContent).toBe('Sans contact, tu es en fin de recherche.')
+		const visible = [...zone.querySelectorAll('a')].filter(link => link.closest('details') === null)
+		expect(visible.map(link => link.textContent)).toEqual(['Ajoute ta photo'])
+		// The way to a contact stays in the fold.
+		expect(zone.querySelector('details [data-critere="reseaux"]')?.textContent).toContain('Ou affiche ton téléphone')
+	})
+
 	test('en pause : le téléphone reste proposé, sans parler de la recherche', async () => {
 		const zone = await panel(profileProgress({ ...NO_CONTACT, available: false }))
 		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
@@ -366,29 +377,26 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 	const PAUSED: DashboardProfile = { ...FULL, available: false }
 	const FORBIDDEN = /publiable|apparaît dans la recherche|indexe|indexer/
 
-	test('masquée avec motif : le texte porte le motif et aucune promesse de publication', () => {
+	test('masquée : le titre le dit, avec le motif et aucune promesse de publication', () => {
 		const progress = profileProgress(HIDDEN)
 		expect(progress.etat).toBe('masque')
 		expect(progress.reason).toBe(REASON)
-		const said = `${progress.titre} ${progress.consequence}`
-		expect(said).toContain('L’équipe a masqué ta page')
-		expect(said).toContain(`Motif : ${REASON}`)
-		expect(said).not.toMatch(FORBIDDEN)
+		expect(progress.titre).toBe('L’équipe a masqué ta page')
 	})
 
 	test('suspendue (issue 1005) : le mot « suspendue » et le motif, le même effet', () => {
 		const progress = profileProgress({ ...HIDDEN, moderationAction: 'suspend' })
 		expect(progress.etat).toBe('masque')
 		expect(progress.titre).toBe('L’équipe a suspendu ta page')
-		expect(progress.consequence).toContain(`Motif : ${REASON}`)
+		expect(progress.reason).toBe(REASON)
 		expect(profileProgress({ ...HIDDEN, moderationAction: 'hide' }).titre).toContain('masqué')
 	})
 
-	test('masquée sans motif : pas de ligne « Motif » vide', () => {
+	test('masquée sans motif : pas de ligne « Raison » vide', async () => {
 		for (const reason of [undefined, null, '', '   ']) {
 			const progress = profileProgress({ ...FULL, status: 'hidden', reason })
 			expect(progress.reason).toBeNull()
-			expect(progress.consequence).not.toContain('Motif')
+			expect((await panel(progress)).textContent).not.toContain('Raison')
 		}
 	})
 
@@ -398,26 +406,22 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 		expect(profileProgress({ ...HIDDEN, networks: {} }).rankedLast).toBe(false)
 	})
 
-	test('en pause : une seule phrase, sans contradiction', () => {
+	test('en pause : publiée ou incomplète, l’état le dit', () => {
 		const progress = profileProgress(PAUSED)
 		expect(progress.enPause).toBe(true)
-		expect(progress.consequence).toBe(
-			'Tu es en pause : ta page reste en ligne, mais tu n’apparais pas dans la recherche.'
-		)
 		const incomplete = profileProgress({ ...PAUSED, networks: {} })
 		expect(incomplete.etat).toBe('incomplet')
-		expect(incomplete.consequence).toBe(progress.consequence)
+		expect(incomplete.enPause).toBe(true)
 	})
 
-	test('publiée et disponible : le texte ne change pas', () => {
+	test('publiée et disponible : ni pause, ni motif', () => {
 		const progress = profileProgress({ ...FULL, status: 'published', reason: null })
 		expect(progress.etat).toBe('publiable')
-		expect(progress.consequence).toBe('Ton profil apparaît dans la recherche et Google peut maintenant te trouver.')
 		expect(progress.enPause).toBe(false)
 		expect(progress.reason).toBeNull()
 	})
 
-	test('un profil vide en pause garde sa phrase : il n’est pas listé de toute façon', () => {
+	test('un profil vide n’est pas dit en pause : il n’est pas listé de toute façon', () => {
 		const progress = profileProgress({ id: 2, available: false })
 		expect(progress.enPause).toBe(false)
 		expect(progress.etat).toBe('vide')

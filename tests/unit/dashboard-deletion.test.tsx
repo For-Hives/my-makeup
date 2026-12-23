@@ -62,7 +62,9 @@ describe('la fenêtre de suppression', () => {
 
 		await open()
 
-		expect(dialogue()?.textContent).toContain('toutes tes photos seront supprimés pour toujours')
+		expect(dialogue()?.textContent).toContain(
+			'Ton compte, ta page, tes photos et tes demandes seront supprimés pour toujours.'
+		)
 		const field = jsdomWindow.champ('Retape ton mot de passe pour confirmer')
 		expect((field as HTMLInputElement).type).toBe('password')
 		expect(field.getAttribute('autocomplete')).toBe('current-password')

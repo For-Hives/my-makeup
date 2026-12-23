@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import { type ReactNode, useState } from 'react'
 import { IconPath } from '@/components/art/IconPath'
 import { ICON_CHEVRON_DOWN, ICON_CHEVRON_RIGHT } from '@/components/art/icons'
 import { SUMMARY } from './card'
@@ -8,10 +10,14 @@ export function RowChevron() {
 	return <IconPath d={ICON_CHEVRON_RIGHT} className="ml-auto h-5 w-5 shrink-0" />
 }
 
-/** A fold of « Mon espace »: a native `<details>`, with an arrow that turns, so that it does not read as a link. */
+/**
+ * A fold of « Mon espace »: a native `<details>`, with an arrow that turns, so that it does not read as a link.
+ * `open` opens it and never closes it: the page is drawn again after each action, and the fold must not shut on the button
+ * she has just pressed. Only she closes it.
+ */
 export function Fold({
 	label,
-	open,
+	open = false,
 	testId,
 	children,
 }: {
@@ -20,8 +26,10 @@ export function Fold({
 	testId?: string
 	children: ReactNode
 }) {
+	const [opened, setOpened] = useState(open)
+	if (open && !opened) setOpened(true)
 	return (
-		<details open={open} data-testid={testId} className="group">
+		<details open={opened} data-testid={testId} className="group">
 			<summary className={SUMMARY}>
 				{label}
 				<IconPath
