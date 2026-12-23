@@ -52,7 +52,7 @@ function mount(mode: 'mot-de-passe' | 'email', envoyer: DeletionUpload, aller: (
 }
 const open = () => jsdomWindow.cliquer(jsdomWindow.bouton('Supprimer mon compte'))
 const dialogue = () => jsdomWindow.w.document.querySelector('[role="dialog"]')
-const confirm = () => jsdomWindow.bouton('Supprimer définitivement mon compte')
+const confirm = () => jsdomWindow.bouton('Supprimer définitivement')
 const alert = () => jsdomWindow.w.document.querySelector('[role="alert"]')?.textContent ?? ''
 
 describe('la fenêtre de suppression', () => {
@@ -62,7 +62,9 @@ describe('la fenêtre de suppression', () => {
 
 		await open()
 
-		expect(dialogue()?.textContent).toContain('toutes tes photos seront supprimés pour toujours')
+		expect(dialogue()?.textContent).toContain(
+			'Ton compte, ta page, tes photos et tes demandes seront supprimés pour toujours.'
+		)
 		const field = jsdomWindow.champ('Retape ton mot de passe pour confirmer')
 		expect((field as HTMLInputElement).type).toBe('password')
 		expect(field.getAttribute('autocomplete')).toBe('current-password')
@@ -73,7 +75,7 @@ describe('la fenêtre de suppression', () => {
 		await mount('email', async () => ({ ok: true }))
 		await open()
 
-		const field = jsdomWindow.champ('Retape l’adresse email de ton compte pour confirmer') as HTMLInputElement
+		const field = jsdomWindow.champ('Retape ton adresse email pour confirmer') as HTMLInputElement
 		expect(field.type).toBe('email')
 	})
 
