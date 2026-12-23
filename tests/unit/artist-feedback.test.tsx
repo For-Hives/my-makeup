@@ -197,7 +197,13 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 	const dom = openWindow()
 	const COMPLETE = '/auth/apercu-profil?mode=edition#bloc-identite'
 	const form = (send: FeedbackAction, quotedAs: string | null = 'Léa, Annecy') => (
-		<FeedbackForm send={send} quotedAs={quotedAs} completeHref={COMPLETE} withdrawals={0} />
+		<FeedbackForm
+			send={send}
+			readSignature={async () => null}
+			quotedAs={quotedAs}
+			completeHref={COMPLETE}
+			withdrawals={0}
+		/>
 	)
 	const radio = (zone: ParentNode, kind: string) => {
 		const found = zone.querySelector<HTMLInputElement>(`input[type="radio"][value="${kind}"]`)

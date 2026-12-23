@@ -12,6 +12,7 @@ import { payloadSendEmail } from '@/lib/emails/send'
 import { serverEnv } from '@/lib/env'
 import { FEEDBACK_MESSAGES, FEEDBACK_PATH, type FeedbackState, readFeedbackValues } from '@/lib/feedback/feedback'
 import { closeFeedbackInvite, saveFeedback, type TeamMail, withdrawConsent } from '@/lib/feedback/save'
+import { signatureOf } from '@/lib/feedback/signature'
 
 /**
  * What a makeup artist sends the team from her space. An action is a public endpoint: the session is read again in each
@@ -55,6 +56,16 @@ export async function sendMyFeedback(_previous: FeedbackState, form: FormData): 
 	// After a refusal too: the signature next to the box is then the one of today.
 	revalidatePath(FEEDBACK_PATH)
 	return result
+}
+
+/** The signature of her testimonials as her profile stands now, `null` when it is not whole or without her session. */
+export async function readMySignature(): Promise<string | null> {
+	const context = await requestUser()
+	if (context === null || context.utilisateur.collection !== 'pros') return null
+	const { payload, utilisateur: user } = context
+	if (await originRefused(payload)) return null
+	const signature = signatureOf(await artistProfile(payload, user))
+	return signature.complete ? signature.quotedAs : null
 }
 
 /** What the form of a consent reads after the gesture: done, or the sentence of the failure. */

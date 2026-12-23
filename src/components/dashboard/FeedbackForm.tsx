@@ -18,6 +18,26 @@ import { EDIT_LINK, SECONDARY } from './overview/card'
 
 export type FeedbackAction = (previous: FeedbackState, form: FormData) => Promise<FeedbackState>
 
+/**
+ * The signature of the page, or the one read again when she comes back to this tab after completing her profile in
+ * another one. Only the signature is asked for: a refresh of the route that fails (no network, a new version online)
+ * loads the whole page again, and what she typed is lost. A failure here changes nothing: the next return asks again.
+ */
+function useSignature(quotedAs: string | null, read: () => Promise<string | null>, state: FeedbackState) {
+	const [found, setFound] = useState<string | null>(null)
+	// Each answer of the server brings the signature of the day in `quotedAs`.
+	useEffect(() => setFound(null), [state])
+	useEffect(() => {
+		if (quotedAs !== null) return
+		const onReturn = () => {
+			if (document.visibilityState === 'visible') read().then(setFound, () => {})
+		}
+		document.addEventListener('visibilitychange', onReturn)
+		return () => document.removeEventListener('visibilitychange', onReturn)
+	}, [quotedAs, read])
+	return quotedAs ?? found
+}
+
 const EMPTY: FeedbackValues = { kind: null, message: '', consent: false, signature: '' }
 
 /** A request that fails on the way (the network, a proxy) throws in the client script of Next: her text stays, and it is said. */
@@ -43,11 +63,14 @@ const withNetworkFailure =
  */
 export function FeedbackForm({
 	send,
+	readSignature,
 	quotedAs,
 	completeHref,
 	withdrawals,
 }: {
 	send: FeedbackAction
+	/** Reads her signature again, when she comes back from another tab. */
+	readSignature: () => Promise<string | null>
 	/** The signature of her testimonials, `null` when her first name or her place is missing. */
 	quotedAs: string | null
 	/** The block of her page to fill in when the signature is not whole. */
@@ -56,6 +79,7 @@ export function FeedbackForm({
 	withdrawals: number
 }) {
 	const [state, submit, pending] = useActionState(withNetworkFailure(send), null)
+	const signature = useSignature(quotedAs, readSignature, state)
 	const [read, setRead] = useState<FeedbackState>(null)
 	const lock = useRef(false)
 	const form = useRef<HTMLFormElement>(null)
@@ -127,7 +151,7 @@ export function FeedbackForm({
 				key={generation}
 				initial={state !== null && 'values' in state ? state.values : EMPTY}
 				errors={errors}
-				quotedAs={quotedAs}
+				quotedAs={signature}
 				completeHref={completeHref}
 			/>
 			<div role="alert" data-testid="erreur-avis" className="empty:hidden">

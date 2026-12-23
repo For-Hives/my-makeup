@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { FeedbackForm } from '@/components/dashboard/FeedbackForm'
 import { CARD, SECONDARY, TITLE } from '@/components/dashboard/overview/card'
-import { RefreshOnReturn } from '@/components/dashboard/RefreshOnReturn'
 import { TestimonialConsent } from '@/components/dashboard/TestimonialConsent'
 import { body, display } from '@/components/direct-edit/fonts'
 import { signInUrl } from '@/lib/auth/return-to'
@@ -13,7 +12,7 @@ import { requestUser } from '@/lib/dashboard/request'
 import { FEEDBACK_PATH, quoteHint } from '@/lib/feedback/feedback'
 import { readMyTestimonials } from '@/lib/feedback/save'
 import { signatureOf } from '@/lib/feedback/signature'
-import { sendMyFeedback, withdrawMyConsent } from './actions'
+import { readMySignature, sendMyFeedback, withdrawMyConsent } from './actions'
 
 // Read per request: it depends on the session, and the build has no database. Private and never indexed, like every
 // page under `/auth/profil`.
@@ -48,9 +47,9 @@ export default async function FeedbackPage() {
 					</p>
 				</header>
 				<section aria-label="Écrire à l’équipe" className={CARD}>
-					{signature.complete ? null : <RefreshOnReturn />}
 					<FeedbackForm
 						send={sendMyFeedback}
+						readSignature={readMySignature}
 						quotedAs={signature.complete ? signature.quotedAs : null}
 						completeHref={editBlockHref(signature.complete ? null : signature.missing)}
 						withdrawals={withdrawals}

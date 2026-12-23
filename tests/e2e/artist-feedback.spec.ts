@@ -271,6 +271,31 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await shoot(page, 'sans-accord')
 	})
 
+	test('elle revient sur l’onglet sans réseau : son texte est là ; avec le réseau, la case apparaît', async ({
+		context,
+		page,
+	}) => {
+		const account = await artist(false)
+		await context.addCookies(account.session.cookies)
+		await page.goto('/auth/profil/avis')
+		await choose(page, 'Un témoignage')
+		await page.getByLabel('Ton message').fill(TESTIMONIAL)
+		await changeProfile(account.id, { firstName: 'Léa', city: { name: 'Annecy', inseeCode: '74010' } })
+
+		await context.setOffline(true)
+		const failed = page.waitForEvent('requestfailed')
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+		await failed
+		// A page loaded again would leave the form: long enough for it to happen.
+		await page.waitForTimeout(1500)
+		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
+
+		await context.setOffline(false)
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+		await expect(page.getByRole('checkbox', { name: /signé « Léa, Annecy »/ })).not.toBeChecked()
+		await expect(page.getByLabel('Ton message')).toHaveValue(TESTIMONIAL)
+	})
+
 	test('sa ville change entre l’affichage et l’envoi : l’accord est redemandé sous la nouvelle signature', async ({
 		context,
 		page,
