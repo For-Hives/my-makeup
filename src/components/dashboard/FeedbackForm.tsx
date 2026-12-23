@@ -259,7 +259,7 @@ function Fields({
 								</span>
 							</label>
 							<p className={`flex flex-wrap items-center gap-x-2 pl-8 text-sm ${SECONDARY}`}>
-								<span id="aide-accord">Tu peux retirer ton accord ici.</span>
+								<span id="aide-accord">Jamais en pub payante. Tu peux retirer ton accord ici.</span>
 								<a href={POLICY} target="_blank" rel="noopener" className={LINK}>
 									En savoir plus
 									<span className="sr-only"> (nouvel onglet)</span>

@@ -156,15 +156,15 @@ describe('les courriels à l’équipe', () => {
 	})
 })
 
-describe('les deux cartes de « Mon espace »', () => {
-	test('l’invitation mène à la page et se ferme ; la carte du compte mène à la même page', () => {
+describe('l’invitation et la ligne de « Mon compte »', () => {
+	test('l’invitation mène à la page et se ferme ; la ligne du compte mène à la même page', () => {
 		const invite = renderToStaticMarkup(<FeedbackInvite close={async () => undefined} />)
 		expect(pageText(invite)).toContain('Ton avis sur My Makeup ?')
 		expect(invite).toContain('href="/auth/profil/avis"')
 		expect(invite).toContain('Non merci')
-		const card = renderToStaticMarkup(<FeedbackAccountCard />)
-		expect(card).toContain('href="/auth/profil/avis"')
-		expect(pageText(card)).toContain('Ton avis, tes témoignages')
+		const line = renderToStaticMarkup(<FeedbackAccountCard />)
+		expect(line).toContain('href="/auth/profil/avis"')
+		expect(pageText(line)).toContain('Ton avis, tes témoignages')
 	})
 })
 
@@ -205,9 +205,9 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 		expect(zone.textContent).toContain(
 			'My Makeup peut le publier sur son site et ses réseaux, signé « Léa, Annecy » (facultatif).'
 		)
-		// Said before she ticks it: she can take it back.
+		// Said before she ticks it: never in a paid advertisement, and she can take it back.
 		expect(zone.querySelector(`#${box(zone)?.getAttribute('aria-describedby')}`)?.textContent).toBe(
-			'Tu peux retirer ton accord ici.'
+			'Jamais en pub payante. Tu peux retirer ton accord ici.'
 		)
 		// Going away and back never leaves it ticked.
 		const ticked = box(zone)

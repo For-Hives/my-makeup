@@ -25,7 +25,7 @@ export const ArtistFeedback: CollectionConfig<'artist-feedback'> = {
 	admin: {
 		defaultColumns: ['createdAt', 'kind', 'pro', 'quotedAs', 'consentAt', 'withdrawnAt'],
 		description:
-			'Les idées, les problèmes et les témoignages envoyés depuis l’espace des maquilleuses. Un témoignage ne se cite que si l’accord est donné et n’est pas retiré, sous la signature indiquée, sans changer le sens du texte.',
+			'Les idées, les problèmes et les témoignages envoyés depuis l’espace des maquilleuses. Un témoignage ne se cite que si l’accord est donné et n’est pas retiré, sur le site et les réseaux, jamais en publicité payante, sous la signature indiquée, sans changer le sens du texte.',
 		hidden: hiddenExceptAdmin,
 	},
 	defaultSort: '-createdAt',

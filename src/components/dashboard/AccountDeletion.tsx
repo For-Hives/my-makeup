@@ -124,7 +124,9 @@ function DeletionForm({
 				}}
 				className="flex flex-col gap-4"
 			>
-				<p className="text-sm">Ton compte, ta page, tes photos et tes demandes seront supprimés pour toujours.</p>
+				<p className="text-sm">
+					Ton compte, ta page, tes photos, tes demandes et tes avis seront supprimés pour toujours.
+				</p>
 				<div className="flex flex-col gap-1">
 					<label htmlFor="suppression-confirmation" className="font-medium text-sm">
 						{byEmail ? 'Retape ton adresse email pour confirmer' : 'Retape ton mot de passe pour confirmer'}

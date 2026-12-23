@@ -119,7 +119,7 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(invite).toBeVisible()
 		for (const target of [invite.getByRole('link'), invite.getByRole('button')])
 			expect((await target.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
-		// One way to the page at a time: the card of the account waits until the invitation is closed.
+		// One way to the page at a time: the line of the account waits until the invitation is closed.
 		await expect(page.getByTestId('mes-avis')).toHaveCount(0)
 		expect(await violationsSevere(page)).toEqual([])
 		await shoot(page, 'espace')
@@ -181,11 +181,11 @@ test.describe('les avis des maquilleuses', { tag: '@mobile' }, () => {
 		await expect(page).toHaveTitle(/Ton avis/)
 		expect(await violationsSevere(page)).toEqual([])
 
-		// The first message closed the invitation; the card of her account stays, and leads here.
+		// The first message closed the invitation; the line of her account stays, and leads here.
 		await page.goto('/auth/profil')
 		await expect(page.getByTestId('avancement')).toBeVisible()
 		await expect(invite).toHaveCount(0)
-		await page.getByTestId('mes-avis').getByRole('link', { name: 'Ouvrir' }).click()
+		await page.getByTestId('mes-avis').getByRole('link', { name: 'Ton avis, tes témoignages' }).click()
 		await expect(page).toHaveURL(/\/auth\/profil\/avis$/)
 	})
 
