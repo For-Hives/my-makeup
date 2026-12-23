@@ -45,6 +45,7 @@ describe('le pourcentage', () => {
 	const missing = (requis: boolean): Missing => ({
 		critere: 'description',
 		texte: '',
+		action: '',
 		requis,
 		google: false,
 	})

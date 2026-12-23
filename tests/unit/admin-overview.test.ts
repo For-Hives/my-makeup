@@ -7,6 +7,7 @@ function fakePayload() {
 	const payload = {
 		count: ({ collection, where }: { collection: string; where: Record<string, unknown> }) => {
 			asked.push({ collection, where })
+			if (collection === 'artist-feedback') return Promise.resolve({ totalDocs: 12 })
 			const key = JSON.stringify(where)
 			const answers: Record<string, number> = {
 				[JSON.stringify({ status: { equals: 'published' } })]: 7,
@@ -37,6 +38,7 @@ describe('readOverview (issue 1005)', () => {
 		expect(overview?.unconfirmedAccounts).toBe(4)
 		expect(overview?.alerts.failedMails).toBe(5)
 		expect(overview?.alerts.newMessages).toBe(6)
+		expect(overview?.feedback).toBe(12)
 		expect(overview?.lastMessages).toEqual([{ id: 11, date: '2026-10-23T10:00:00.000Z', status: 'new' }])
 		expect(overview?.lastModerations).toEqual([
 			{ id: 21, date: '2026-10-23T11:00:00.000Z', action: 'hide', profile: 8 },

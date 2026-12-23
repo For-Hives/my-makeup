@@ -3,6 +3,30 @@
 	"pending": [],
 	"releases": [
 		{
+			"version": "3.0.48",
+			"date": "2026-12-23",
+			"commit": "1e4c1f33dd1d8883daba909ec105be3b93e480f0",
+			"notes": [
+				{
+					"id": "donne-ton-avis-depuis-ton-espace-idee-probleme-ou-temoign",
+					"type": "ajout",
+					"text": "Donne ton avis depuis ton espace : idée, problème ou témoignage."
+				}
+			]
+		},
+		{
+			"version": "3.0.47",
+			"date": "2026-12-23",
+			"commit": "c1e67fcfa601b247efa3293e72a658f8538ad5c1",
+			"notes": [
+				{
+					"id": "mon-espace-va-a-l-essentiel-tes-demandes-d-abord-l-etat-d",
+					"type": "amelioration",
+					"text": "Mon espace va à l’essentiel : tes demandes d’abord, l’état de ta page et une seule chose à faire ensuite."
+				}
+			]
+		},
+		{
 			"version": "3.0.39",
 			"date": "2026-10-28",
 			"commit": "df5ae588c99351853b1a6fa185e7dff2cd44695e",

@@ -13,6 +13,7 @@ import * as migration_20261023_155258_activity_checks from './20261023_155258_ac
 import * as migration_20261024_022750_featured from './20261024_022750_featured'
 import * as migration_20261024_161438_verified_replaces_featured from './20261024_161438_verified_replaces_featured'
 import * as migration_20261027_020507_indexable_profiles from './20261027_020507_indexable_profiles'
+import * as migration_20261222_174828_artist_feedback from './20261222_174828_artist_feedback'
 
 export const migrations = [
 	{
@@ -89,5 +90,10 @@ export const migrations = [
 		up: migration_20261027_020507_indexable_profiles.up,
 		down: migration_20261027_020507_indexable_profiles.down,
 		name: '20261027_020507_indexable_profiles',
+	},
+	{
+		up: migration_20261222_174828_artist_feedback.up,
+		down: migration_20261222_174828_artist_feedback.down,
+		name: '20261222_174828_artist_feedback',
 	},
 ]

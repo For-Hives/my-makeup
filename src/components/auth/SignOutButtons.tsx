@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { signOut, signOutEverywhere } from '@/app/(front)/(dashboard)/auth/actions'
+import { ROW } from '@/components/dashboard/overview/card'
 
-const BUTTON = 'min-h-11 rounded-md px-4 py-2 font-medium'
+const BUTTON = 'min-h-11 rounded-full px-4 py-2 font-medium'
 
 /**
  * The two ways out of the space (ticket 078): this device, at once; every device, after a
@@ -14,22 +15,19 @@ export function SignOutButtons() {
 	const [confirmation, setConfirmation] = useState(false)
 
 	return (
-		<div className="flex w-full max-w-sm flex-col gap-3">
+		<div className="divide-y divide-[#E6DCD5]">
 			<form action={signOut}>
-				<button type="submit" className={`${BUTTON} w-full bg-neutral-900 text-white`}>
+				<button type="submit" className={ROW}>
 					Me déconnecter
 				</button>
 			</form>
 			{confirmation ? (
-				<form
-					action={signOutEverywhere}
-					className="flex flex-col gap-3 rounded-md border border-neutral-300 p-4 text-left"
-				>
+				<form action={signOutEverywhere} className="flex max-w-sm flex-col gap-3 py-4">
 					<p id="texte-confirmation" className="text-sm">
-						Tu seras déconnectée de tous tes appareils, celui-ci compris. Tu devras te reconnecter partout.
+						Tu seras déconnectée de tous tes appareils, celui-ci compris.
 					</p>
 					<input type="hidden" name="confirmation" value="oui" />
-					<button type="submit" aria-describedby="texte-confirmation" className={`${BUTTON} bg-neutral-900 text-white`}>
+					<button type="submit" aria-describedby="texte-confirmation" className={`${BUTTON} bg-[#1A1417] text-white`}>
 						Oui, me déconnecter partout
 					</button>
 					<button
@@ -41,12 +39,7 @@ export function SignOutButtons() {
 					</button>
 				</form>
 			) : (
-				<button
-					type="button"
-					aria-expanded={false}
-					onClick={() => setConfirmation(true)}
-					className={`${BUTTON} border border-neutral-300 bg-white`}
-				>
+				<button type="button" aria-expanded={false} onClick={() => setConfirmation(true)} className={ROW}>
 					Me déconnecter de tous les appareils
 				</button>
 			)}

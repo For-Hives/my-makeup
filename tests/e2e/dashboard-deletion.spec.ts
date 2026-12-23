@@ -65,12 +65,14 @@ test.describe('141 : supprimer mon compte', { tag: '@mobile' }, () => {
 		expect((await page.request.get(`/profil/${slug}`)).status()).toBe(200)
 
 		await openWindow(page)
-		await expect(page.getByRole('dialog')).toContainText('toutes tes photos seront supprimés pour toujours')
+		await expect(page.getByRole('dialog')).toContainText(
+			'tes photos, tes demandes et tes avis seront supprimés pour toujours'
+		)
 		await page.screenshot({ path: `test-results/essais/suppression-fenetre-${test.info().project.name}.png` })
 		expect(await violationsSevere(page)).toEqual([])
 
 		await field(page).fill('pas-le-bon')
-		await page.getByRole('button', { name: 'Supprimer définitivement mon compte' }).click()
+		await page.getByRole('button', { name: 'Supprimer définitivement' }).click()
 		await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Ce n’est pas le bon mot de passe')
 		await expect(page.getByRole('dialog')).toBeVisible()
 		expect(await exists('pros', account.id)).toBe(true)
@@ -78,7 +80,7 @@ test.describe('141 : supprimer mon compte', { tag: '@mobile' }, () => {
 		expect((await page.request.get(`/profil/${slug}`)).status()).toBe(200)
 
 		await field(page).fill(PASSWORD)
-		await page.getByRole('button', { name: 'Supprimer définitivement mon compte' }).click()
+		await page.getByRole('button', { name: 'Supprimer définitivement' }).click()
 
 		await expect(page).toHaveURL(/\/$/)
 		expect((await context.cookies()).filter(c => c.name === 'payload-token')).toEqual([])

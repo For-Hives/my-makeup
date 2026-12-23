@@ -1,6 +1,6 @@
 import { profilePath } from '../slug'
 import { googleItems, type MissingItem, missingItems } from './draft-notice'
-import type { Progress } from './progress'
+import { HIDDEN_CONTACT_EMAIL, type Progress } from './progress'
 
 /**
  * What the banner at the top of her page in edit mode says (issue 1072): whether her page is visible to everyone and,
@@ -17,15 +17,25 @@ export type EditBanner =
 	/** Hidden by the team: no list, there is nothing she can fill to change it. */
 	| { state: 'hidden' | 'suspended' | 'internal'; note: string }
 
+function hiddenNote(reason: string | null): string {
+	const said = reason === null ? '' : `Motif : ${reason} `
+	return `${said}Écris-nous à ${HIDDEN_CONTACT_EMAIL} pour en parler.`
+}
+
+const INTERNAL_NOTE = 'Ce compte est celui de l’équipe : son profil n’est jamais publiable, et Google ne le trouve pas.'
+
 export function editBanner(
-	progress: Pick<Progress, 'etat' | 'manques' | 'enPause' | 'consequence'>,
+	progress: Pick<Progress, 'etat' | 'manques' | 'enPause' | 'reason'>,
 	profile: { slug: string; moderationAction?: string | null }
 ): EditBanner {
 	switch (progress.etat) {
 		case 'masque':
-			return { state: profile.moderationAction === 'suspend' ? 'suspended' : 'hidden', note: progress.consequence }
+			return {
+				state: profile.moderationAction === 'suspend' ? 'suspended' : 'hidden',
+				note: hiddenNote(progress.reason),
+			}
 		case 'interne':
-			return { state: 'internal', note: progress.consequence }
+			return { state: 'internal', note: INTERNAL_NOTE }
 		case 'publiable':
 			return {
 				state: 'publishable',

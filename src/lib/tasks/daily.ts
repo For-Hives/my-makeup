@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { AUTH_LOG_COLLECTION, purgeThreshold } from '../auth/auth-log'
 import { activityCheckTask } from './activity-check'
+import { purgeOrphanFeedback } from './artist-feedback'
 import { purgeContactMessages } from './contact-messages'
 import { purgeModerationEvents } from './moderation-events'
 import { purgeProfileViews } from './profile-views'
@@ -50,6 +51,8 @@ export const purgeAuthLog: DailyTask = {
 export const DAILY_TASKS: readonly DailyTask[] = [
 	purgeAuthLog,
 	purgeUnconfirmedAccounts,
+	// After the accounts: what one of them leaves goes the same day.
+	purgeOrphanFeedback,
 	purgeContactMessages,
 	purgeSearchCounts,
 	purgeProfileViews,

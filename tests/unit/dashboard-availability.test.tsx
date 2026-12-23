@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { act } from 'react'
 import { AvailabilitySwitch, type AvailabilityUpload } from '@/components/dashboard/AvailabilitySwitch'
-import { availabilitySchema, isAvailable } from '@/lib/dashboard/availability'
+import { availabilitySchema, isAvailable, PAUSED_TEXT } from '@/lib/dashboard/availability'
 import { FAILURE_MESSAGE } from '@/lib/dashboard/result'
 import { openWindow } from '../support/dom-react'
 
@@ -45,6 +45,10 @@ const toggle = (): HTMLElement => {
 	return node
 }
 const checked = () => toggle().getAttribute('aria-checked')
+const description = () => {
+	const id = toggle().getAttribute('aria-describedby')
+	return id === null ? null : jsdomWindow.w.document.getElementById(id)?.textContent
+}
 const status = () => jsdomWindow.w.document.querySelector('[role="status"]')?.textContent ?? ''
 
 describe('l’interrupteur', () => {
@@ -60,7 +64,28 @@ describe('l’interrupteur', () => {
 
 		expect(calls).toEqual([{ disponible: false }])
 		expect(checked()).toBe('false')
-		expect(status()).toContain('n’apparaît plus dans la recherche')
+		expect(status()).toBe('Tu es en pause.')
+	})
+
+	test('en pause, le même interrupteur reprend les demandes et l’annonce', async () => {
+		const calls: unknown[] = []
+		await mount(false, async valeurs => {
+			calls.push(valeurs)
+			return { ok: true, valeurs }
+		})
+		await jsdomWindow.cliquer(toggle())
+		expect(calls).toEqual([{ disponible: true }])
+		expect(checked()).toBe('true')
+		expect(status()).toBe('Tu es disponible.')
+	})
+
+	test('en pause, l’interrupteur dit ce qu’elle perd, recherche et devis ; disponible, rien', async () => {
+		await mount(false, async valeurs => ({ ok: true, valeurs }))
+		expect(PAUSED_TEXT).toMatch(/recherche.*devis/)
+		expect(description()).toBe(PAUSED_TEXT)
+		await jsdomWindow.cliquer(toggle())
+		expect(description()).toBeNull()
+		expect(jsdomWindow.w.document.body.textContent).not.toContain(PAUSED_TEXT)
 	})
 
 	test('E19 : le serveur peut stocker autre chose que ce qui était demandé, l’interrupteur suit le serveur', async () => {

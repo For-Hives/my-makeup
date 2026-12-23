@@ -33,7 +33,7 @@ test.describe('298 : le message d’accueil de l’espace', { tag: '@mobile' }, 
 		const account = await artistNamed('Audrey')
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil')
-		await expect(page.getByText('Bonjour Audrey, tu es connectée.')).toBeVisible()
+		await expect(page.getByText('Bonjour Audrey', { exact: true })).toBeVisible()
 	})
 
 	test('le prénom du profil passe avant le nom du compte, qui n’est jamais affiché en entier', async ({
@@ -43,7 +43,7 @@ test.describe('298 : le message d’accueil de l’espace', { tag: '@mobile' }, 
 		const account = await artistNamed('Audrey Martin-Fictive', 'Léa')
 		await context.addCookies(account.session.cookies)
 		await page.goto('/auth/profil')
-		await expect(page.getByText('Bonjour Léa, tu es connectée.')).toBeVisible()
+		await expect(page.getByText('Bonjour Léa', { exact: true })).toBeVisible()
 		await expect(page.getByText('Martin-Fictive', { exact: false }).first()).toBeHidden()
 	})
 })

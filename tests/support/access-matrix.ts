@@ -83,6 +83,7 @@ export const COLLECTIONS = [
 	'reminder-states',
 	'activity-checks',
 	'quote-requests',
+	'artist-feedback',
 	'moderation-events',
 	'payload-locked-documents',
 ] as const
@@ -182,6 +183,8 @@ export type Distribution = Record<Role, Actor> & {
 	controleDActivite: number
 	/** A quote request (issue 1003): it belongs to a profile, only an admin reads it, nobody writes it through an API. */
 	demandeDeDevis: number
+	/** What a makeup artist wrote to the team: only an admin reads it and deletes it, nobody writes it through an API. */
+	avis: number
 	/** A line of the moderation journal (issue 1005): it belongs to nobody, only an admin reads it. */
 	actionDeModeration: number
 }
@@ -377,6 +380,13 @@ const quoteRequest = async (payload: Payload): Promise<number> => {
 	return (await payload.create({ collection: 'quote-requests', data: quoteRequestData(profile.id) })).id
 }
 
+/** The data of what a makeup artist writes to the team, as the server writes it. */
+const feedbackData = () => ({ kind: 'testimonial' as const, message: 'Un témoignage fictif de la matrice d’accès.' })
+
+/** A feedback, without its account: the access rules do not read the link, and nobody owns a row through an API. */
+const feedback = async (payload: Payload): Promise<number> =>
+	(await payload.create({ collection: 'artist-feedback', data: feedbackData() })).id
+
 /** What the matrix needs to know of a collection to play its lines. */
 interface Portrait {
 	/** The field a line changes when it names none, and a new value for it. */
@@ -507,6 +517,12 @@ const PORTRAITS: Record<MatrixCollection, Portrait> = {
 		donneesDeCreation: () => Promise.resolve(quoteRequestData(1)),
 		jetable: quoteRequest,
 	},
+	'artist-feedback': {
+		champ: 'message',
+		nouvelleValeur: () => 'Un témoignage réécrit par la matrice.',
+		donneesDeCreation: () => Promise.resolve(feedbackData()),
+		jetable: feedback,
+	},
 	// Contact messages (ticket 158): the server writes them, an admin reads them, nobody else reaches them.
 	'contact-requests': {
 		champ: 'status',
@@ -633,6 +649,7 @@ export async function distribute(): Promise<Distribution> {
 		etatDeRelances: await reminderState(payload),
 		controleDActivite: await activityCheck(payload),
 		demandeDeDevis: await quoteRequest(payload),
+		avis: await feedback(payload),
 		actionDeModeration: await moderationLine(payload),
 	}
 }
@@ -726,6 +743,7 @@ function documentOf(distribution: Distribution, ligne: Line): number {
 	if (collection === 'reminder-states') return distribution.etatDeRelances
 	if (collection === 'activity-checks') return distribution.controleDActivite
 	if (collection === 'quote-requests') return distribution.demandeDeDevis
+	if (collection === 'artist-feedback') return distribution.avis
 	if (collection === 'moderation-events') return distribution.actionDeModeration
 	const state = (etat: State) =>
 		isEditorial(collection)
@@ -780,6 +798,7 @@ async function list(voie: Street, acteur: Actor, ligne: Line, distribution: Dist
 		...(collection === 'reminder-states' ? [distribution.etatDeRelances] : []),
 		...(collection === 'activity-checks' ? [distribution.controleDActivite] : []),
 		...(collection === 'quote-requests' ? [distribution.demandeDeDevis] : []),
+		...(collection === 'artist-feedback' ? [distribution.avis] : []),
 		...(collection === 'moderation-events' ? [distribution.actionDeModeration] : []),
 	]
 	const publicOnes = await publicOf(collection, distributed)
