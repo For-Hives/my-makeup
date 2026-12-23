@@ -248,7 +248,7 @@ describe('305 : « Ton compte est supprimé » sur l’accueil', () => {
 		)
 		await dom.cliquer(dom.bouton('Supprimer mon compte'))
 		await dom.saisir(dom.champ('Retape ton mot de passe pour confirmer'), 'mon secret fictif')
-		await dom.cliquer(dom.bouton('Supprimer définitivement mon compte'))
+		await dom.cliquer(dom.bouton('Supprimer définitivement'))
 		expect(left).toEqual(['/'])
 		expect(takeAccountDeleted()).toBe(true)
 	})

@@ -42,18 +42,17 @@ export const passwordChangeRateLimit = createRateLimit({
 })
 
 export const CHANGE_MESSAGES = {
-	ok: 'Ton mot de passe est changé. Tes autres appareils ont été déconnectés.',
-	echec: 'Ton mot de passe n’a pas été changé. Réessaie dans un instant.',
-	actuel: 'Ce n’est pas ton mot de passe actuel : ton mot de passe n’a pas été changé.',
+	ok: 'Mot de passe changé. Tes autres appareils sont déconnectés.',
+	echec: 'Ton mot de passe n’est pas changé. Réessaie.',
+	actuel: 'Ce n’est pas ton mot de passe actuel.',
 	identique: 'Choisis un mot de passe différent de l’actuel.',
-	freine: 'Trop d’essais. Réessaie dans quelques minutes : ton mot de passe n’a pas été changé.',
-	session: 'Ta session a expiré : ton mot de passe n’a pas été changé. Reconnecte-toi, puis recommence.',
-	lien: 'Ton compte n’a pas de mot de passe que tu connaisses : demande un lien par email pour en définir un.',
+	freine: 'Trop d’essais. Réessaie dans quelques minutes.',
+	session: 'Tu es déconnectée. Reconnecte-toi, puis recommence.',
+	lien: 'Crée d’abord un mot de passe.',
 	'mot-de-passe-trop-court': PASSWORD_MESSAGES['mot-de-passe-trop-court'],
 	'mot-de-passe-trop-long': PASSWORD_MESSAGES['mot-de-passe-trop-long'],
 	'mots-de-passe-differents': PASSWORD_MESSAGES['mots-de-passe-differents'],
-	lienEnvoye:
-		'Un email avec un lien vient de partir vers l’adresse de ton compte. Pense à regarder dans tes courriers indésirables.',
+	lienEnvoye: 'Email envoyé. Regarde aussi dans tes indésirables.',
 } as const
 
 export type ChangeCode = Exclude<keyof typeof CHANGE_MESSAGES, 'ok' | 'lienEnvoye'>

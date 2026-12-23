@@ -39,7 +39,7 @@ export async function changeMyPasswordAction(saisie: unknown): Promise<PasswordC
 export type SetPasswordLinkResult = { ok: true; message: string } | { ok: false; message: string; session?: 'expiree' }
 
 /**
- * « Définir un mot de passe » for an account that holds none she knows: the link of the forgotten password, sent to
+ * « Créer un mot de passe » for an account that holds none she knows: the link of the forgotten password, sent to
  * the address of her account. The address comes from the session, never from the request. The brakes and the
  * pause between two mails are those of the forgotten password.
  */

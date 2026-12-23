@@ -2,7 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { OverviewStatus } from '@/components/dashboard/overview/OverviewStatus'
 import type { DashboardProfile } from '@/lib/dashboard/dashboard-profile'
 import { BLOCK_IDS, CRITERION_BLOCK, editBlockHref } from '@/lib/dashboard/edit-blocks'
-import { gaugePercent, overviewStatus, type Progress, pageIsOnline, profileProgress } from '@/lib/dashboard/progress'
+import {
+	gaugePercent,
+	hasRequiredStep,
+	overviewStatus,
+	type Progress,
+	pageIsOnline,
+	profileProgress,
+} from '@/lib/dashboard/progress'
 import { CRITERIA } from '@/lib/profile/completeness'
 import { ANNECY, caseDocument, completenessInV3, SHARED_CASE } from '../support/completeness-cases'
 import { openWindow } from '../support/dom-react'
@@ -16,8 +23,7 @@ import { openWindow } from '../support/dom-react'
 const jsdomWindow = openWindow()
 
 /** The summary of her space, as the page draws it. */
-const panel = (progress: Progress, resume?: (valeurs: { disponible: boolean }) => Promise<never>) =>
-	jsdomWindow.monter(<OverviewStatus progress={progress} {...(resume ? { resume: resume as never } : {})} />)
+const panel = (progress: Progress) => jsdomWindow.monter(<OverviewStatus progress={progress} />)
 
 const DESCRIPTION = 'Maquilleuse fictive. '.repeat(12)
 
@@ -59,7 +65,6 @@ describe('U01 : profil vide', () => {
 
 	test('état vide, avec ce qu’il change : pas listé dans la recherche', () => {
 		expect(empty.etat).toBe('vide')
-		expect(empty.consequence).toContain('n’est pas listé dans la recherche')
 	})
 
 	test('chaque manque mène à une carte qui existe', () => {
@@ -81,7 +86,6 @@ describe('U02 : profil complet', () => {
 	test('13 sur 13, 100 %, publiable, aucun manque', () => {
 		const a = profileProgress(FULL)
 		expect(a).toMatchObject({ score: 13, pourcentage: 100, etat: 'publiable', manques: [] })
-		expect(a.consequence).toContain('Google peut maintenant te trouver')
 	})
 })
 
@@ -100,12 +104,7 @@ describe('U04-U06 : actif mais pas publiable, les manques exacts', () => {
 		expect(a.etat).toBe('publiable')
 		expect(a.indexable).toBe(false)
 		expect(a.manques.filter(m => m.requis)).toEqual([])
-		expect(a.consequence).toContain('Google')
-		expect(a.consequence).toContain('100 caractères')
-		expect(a.consequence).not.toContain('Google peut maintenant te trouver')
-		const state = overviewStatus(a)
-		expect(state.code).toBe('visible')
-		expect(state.text).toContain('Pour que Google la trouve aussi')
+		expect(overviewStatus(a).code).toBe('visible')
 		expect(gaugePercent(a)).toBeLessThan(100)
 	})
 
@@ -180,15 +179,17 @@ describe('U07 : un compte interne n’est jamais publiable', () => {
 	test('complet, mais spécialité « CEO/CTO My Makeup » : état interne, pas publiable', () => {
 		const a = profileProgress({ ...FULL, specialty: 'CEO/CTO My Makeup' })
 		expect(a.etat).toBe('interne')
-		expect(a.consequence).toContain('jamais publiable')
 	})
-})
 
-describe('disponibilité', () => {
-	test('un profil publiable marqué indisponible le dit : il n’est pas dans la recherche', () => {
-		expect(profileProgress({ ...FULL, available: false }).consequence).toContain('Tu es en pause')
-		expect(profileProgress({ ...FULL, available: true }).consequence).not.toContain('pas disponible')
-		expect(profileProgress({ id: 2, available: false }).consequence).not.toContain('pas disponible')
+	test('rien ne lui est demandé pour une page qu’il n’aura jamais : ni étape, ni jauge, ni liste', async () => {
+		// Its city, its photo and its contact are missing: another account would be asked for them.
+		const team = profileProgress({ id: 2, specialty: 'CEO/CTO My Makeup' })
+		expect(team.manques.some(point => point.requis)).toBe(true)
+		expect(hasRequiredStep(team)).toBe(false)
+		expect(hasRequiredStep(profileProgress({ id: 2, specialty: 'Mariage' }))).toBe(true)
+		const zone = await panel(team)
+		expect(zone.textContent).toBe('Compte de l’équipe')
+		expect(zone.querySelector('a, details, [role="progressbar"]')).toBeNull()
 	})
 })
 
@@ -210,13 +211,16 @@ describe('U08 : aucun calcul propre à la page, les cas partagés avec l’ancie
 describe('le panneau affiché', () => {
 	test('pourcentage, barre de progression et liens vers les blocs', async () => {
 		const zone = await panel(profileProgress({ id: 2 }))
-		expect(zone.querySelector('[data-testid="avancement-score"]')?.textContent).toBe('Ton profil est rempli à 0 %')
+		expect(zone.querySelector('[data-testid="avancement-score"]')?.textContent).toBe('Profil rempli à 0 %')
 		expect(zone.textContent).not.toContain('null')
 		const bar = zone.querySelector('[role="progressbar"]')
 		expect(bar?.getAttribute('aria-valuenow')).toBe('0')
 		expect(bar?.getAttribute('aria-valuemax')).toBe('100')
 		const links = [...zone.querySelectorAll('li[data-critere] a')].map(a => a.getAttribute('href'))
-		expect(links).toHaveLength(13)
+		// The 13 points, and the other way to be reached: her phone.
+		expect(links).toHaveLength(14)
+		expect(zone.querySelectorAll('li[data-critere]')).toHaveLength(13)
+		expect(links).toContain(editBlockHref('contacts'))
 		expect(links).toContain(editBlockHref('photo'))
 		expect(links).toContain(editBlockHref('services'))
 		expect(zone.querySelectorAll('h2')).toHaveLength(1)
@@ -226,7 +230,46 @@ describe('le panneau affiché', () => {
 		const zone = await panel(profileProgress(FULL))
 		expect(zone.querySelectorAll('a')).toHaveLength(0)
 		expect(zone.querySelector('[data-etat="publiable"]')).not.toBeNull()
-		expect(zone.querySelector('[data-testid="brouillon-pastille"]')).toBeNull()
+		expect(zone.querySelector('h2')?.textContent).toBe('Ta page est en ligne')
+	})
+
+	test('une seule prochaine étape, l’indispensable d’abord ; le reste est replié', async () => {
+		const zone = await panel(profileProgress({ id: 2 }))
+		const visible = [...zone.querySelectorAll('a')].filter(link => link.closest('details') === null)
+		expect(visible.map(link => [link.textContent, link.getAttribute('href')])).toEqual([
+			['Choisis ta spécialité', editBlockHref('identity')],
+		])
+		expect(zone.querySelector('details')?.open).toBe(false)
+		expect(zone.querySelector('summary')?.textContent).toBe('Reste à faire (13)')
+	})
+
+	test('il ne reste que du facultatif : aucune étape poussée, une liste repliée, même pour un seul point', async () => {
+		const zone = await panel(profileProgress(without('languages')))
+		expect(zone.querySelector('[data-testid="prochaine-etape"]')).toBeNull()
+		expect(zone.querySelector('details')?.open).toBe(false)
+		expect(zone.querySelector('summary')?.textContent).toBe('Compléter (1)')
+		expect(zone.querySelector('details a')?.getAttribute('href')).toBe(editBlockHref(CRITERION_BLOCK.langues))
+	})
+
+	test('la description trop courte : ce qu’il reste à écrire, au singulier aussi', () => {
+		const action = (length: number) => profileProgress({ ...FULL, description: 'a'.repeat(length) }).manques[0]?.action
+		expect(action(6)).toBe('Allonge ta description de 94 lettres')
+		expect(action(99)).toBe('Allonge ta description de 1 lettre')
+	})
+
+	test('la description absente : les 100 lettres sont un minimum', () => {
+		const point = profileProgress(without('description')).manques.find(missing => missing.critere === 'description')
+		expect(point?.action).toBe('Décris-toi en 100 lettres minimum')
+	})
+
+	test('chaque action tient en peu de mots', () => {
+		for (const profile of [
+			{ id: 2 },
+			{ ...FULL, description: 'Court.' },
+			{ ...FULL, gallery: [], serviceOffers: [{}] },
+		])
+			for (const point of profileProgress(profile as DashboardProfile).manques)
+				expect(point.action.split(' ').length, point.action).toBeLessThanOrEqual(8)
 	})
 })
 
@@ -251,9 +294,9 @@ describe('306 : la jauge compte d’abord les quatre indispensables, les bonus �
 		expect(progress.essentials).toEqual({ done: 3, total: 4 })
 		expect(pageIsOnline(progress)).toBe(false)
 		const zone = await panel(progress)
-		expect(
-			[...zone.querySelectorAll('li[data-critere] a')].map(link => link.closest('li')?.getAttribute('data-critere'))
-		).toEqual(['reseaux'])
+		expect([...zone.querySelectorAll('[data-critere]')].map(link => link.getAttribute('data-critere'))).toEqual([
+			'reseaux',
+		])
 	})
 
 	test('les bonus ne comptent pas dans les quatre, et les quatre ne comptent pas dans les bonus', () => {
@@ -277,14 +320,6 @@ describe('306 : la jauge compte d’abord les quatre indispensables, les bonus �
 		expect(pageIsOnline(hidden)).toBe(false)
 		const internal = profileProgress({ ...FULL, specialty: 'CEO/CTO My Makeup' })
 		expect(pageIsOnline(internal)).toBe(false)
-	})
-
-	test('les états en mots : plus de « indexe », « Google peut maintenant te trouver »', () => {
-		const said = [FULL, { id: 2 }, without('networks'), { ...FULL, specialty: 'CEO/CTO My Makeup' }].map(
-			p => profileProgress(p).consequence
-		)
-		expect(said.join(' ')).not.toMatch(/index/)
-		expect(said[0]).toContain('Google peut maintenant te trouver')
 	})
 })
 
@@ -310,8 +345,24 @@ describe('291 : un profil listé sans moyen de contact passe après les autres',
 	test('le panneau dit la phrase et mène au bloc des coordonnées', async () => {
 		const zone = await panel(profileProgress(NO_CONTACT))
 		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
-		expect(notice?.textContent).toContain('Sans moyen de contact, ton profil passe après les autres dans la recherche.')
+		expect(notice?.textContent).toContain('Sans contact, tu es en fin de recherche.')
 		expect(notice?.querySelector('a')?.getAttribute('href')).toBe(editBlockHref('contacts'))
+	})
+
+	test('une autre étape d’abord : la phrase est dite quand même, sans second lien à côté', async () => {
+		const zone = await panel(profileProgress({ ...NO_CONTACT, mainPicture: null }))
+		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
+		expect(notice?.textContent).toBe('Sans contact, tu es en fin de recherche.')
+		const visible = [...zone.querySelectorAll('a')].filter(link => link.closest('details') === null)
+		expect(visible.map(link => link.textContent)).toEqual(['Ajoute ta photo'])
+		// The way to a contact stays in the fold.
+		expect(zone.querySelector('details [data-critere="reseaux"]')?.textContent).toContain('Ou affiche ton téléphone')
+	})
+
+	test('en pause : le téléphone reste proposé, sans parler de la recherche', async () => {
+		const zone = await panel(profileProgress({ ...NO_CONTACT, available: false }))
+		const notice = zone.querySelector('[data-testid="avancement-sans-contact"]')
+		expect(notice?.textContent).toBe('Ou affiche ton téléphone')
 	})
 
 	test('avec un contact, le panneau ne dit rien', async () => {
@@ -326,29 +377,26 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 	const PAUSED: DashboardProfile = { ...FULL, available: false }
 	const FORBIDDEN = /publiable|apparaît dans la recherche|indexe|indexer/
 
-	test('masquée avec motif : le texte porte le motif et aucune promesse de publication', () => {
+	test('masquée : le titre le dit, avec le motif et aucune promesse de publication', () => {
 		const progress = profileProgress(HIDDEN)
 		expect(progress.etat).toBe('masque')
 		expect(progress.reason).toBe(REASON)
-		const said = `${progress.titre} ${progress.consequence}`
-		expect(said).toContain('Ta page est masquée par l’équipe My Makeup : elle n’est plus visible.')
-		expect(said).toContain(`Motif : ${REASON}`)
-		expect(said).not.toMatch(FORBIDDEN)
+		expect(progress.titre).toBe('L’équipe a masqué ta page')
 	})
 
 	test('suspendue (issue 1005) : le mot « suspendue » et le motif, le même effet', () => {
 		const progress = profileProgress({ ...HIDDEN, moderationAction: 'suspend' })
 		expect(progress.etat).toBe('masque')
-		expect(progress.titre).toBe('Ta page est suspendue par l’équipe My Makeup : elle n’est plus visible.')
-		expect(progress.consequence).toContain(`Motif : ${REASON}`)
-		expect(profileProgress({ ...HIDDEN, moderationAction: 'hide' }).titre).toContain('masquée')
+		expect(progress.titre).toBe('L’équipe a suspendu ta page')
+		expect(progress.reason).toBe(REASON)
+		expect(profileProgress({ ...HIDDEN, moderationAction: 'hide' }).titre).toContain('masqué')
 	})
 
-	test('masquée sans motif : pas de ligne « Motif » vide', () => {
+	test('masquée sans motif : pas de ligne « Raison » vide', async () => {
 		for (const reason of [undefined, null, '', '   ']) {
 			const progress = profileProgress({ ...FULL, status: 'hidden', reason })
 			expect(progress.reason).toBeNull()
-			expect(progress.consequence).not.toContain('Motif')
+			expect((await panel(progress)).textContent).not.toContain('Raison')
 		}
 	})
 
@@ -358,70 +406,42 @@ describe('292 : l’espace dit la vérité à une maquilleuse masquée ou en pau
 		expect(profileProgress({ ...HIDDEN, networks: {} }).rankedLast).toBe(false)
 	})
 
-	test('en pause : une seule phrase, sans contradiction', () => {
+	test('en pause : publiée ou incomplète, l’état le dit', () => {
 		const progress = profileProgress(PAUSED)
 		expect(progress.enPause).toBe(true)
-		expect(progress.consequence).toBe(
-			'Tu es en pause : ta page reste en ligne, mais tu n’apparais pas dans la recherche.'
-		)
 		const incomplete = profileProgress({ ...PAUSED, networks: {} })
 		expect(incomplete.etat).toBe('incomplet')
-		expect(incomplete.consequence).toBe(progress.consequence)
+		expect(incomplete.enPause).toBe(true)
 	})
 
-	test('publiée et disponible : le texte ne change pas', () => {
+	test('publiée et disponible : ni pause, ni motif', () => {
 		const progress = profileProgress({ ...FULL, status: 'published', reason: null })
 		expect(progress.etat).toBe('publiable')
-		expect(progress.consequence).toBe('Ton profil apparaît dans la recherche et Google peut maintenant te trouver.')
 		expect(progress.enPause).toBe(false)
 		expect(progress.reason).toBeNull()
 	})
 
-	test('un profil vide en pause garde sa phrase : il n’est pas listé de toute façon', () => {
+	test('un profil vide n’est pas dit en pause : il n’est pas listé de toute façon', () => {
 		const progress = profileProgress({ id: 2, available: false })
 		expect(progress.enPause).toBe(false)
 		expect(progress.etat).toBe('vide')
 	})
 
-	test('le panneau masqué : motif, adresse pour en parler, jauge grisée, pas de liste « publiable »', async () => {
+	test('le panneau masqué : motif, adresse pour en parler, aucune jauge, pas de liste « publiable »', async () => {
 		const zone = await panel(profileProgress(HIDDEN))
 		expect(zone.querySelector('[data-etat="masque"]')).not.toBeNull()
 		expect(zone.textContent).toContain(REASON)
 		expect(zone.textContent).not.toMatch(FORBIDDEN)
 		expect(zone.querySelector('a[href^="mailto:"]')).not.toBeNull()
-		expect(zone.querySelector('[role="progressbar"]')?.getAttribute('data-grise')).toBe('true')
+		expect(zone.querySelector('[role="progressbar"]')).toBeNull()
+		expect(zone.querySelector('[data-critere]')).toBeNull()
 		expect(zone.querySelector('[data-testid="avancement-sans-contact"]')).toBeNull()
 		expect(zone.querySelector('button')).toBeNull()
 	})
 
-	test('« Reprendre les demandes » remet la disponibilité et annonce le résultat', async () => {
-		const sent: unknown[] = []
-		const resume = async (valeurs: { disponible: boolean }) => {
-			sent.push(valeurs)
-			return { ok: true as const, valeurs }
-		}
-		const zone = await panel(profileProgress(PAUSED), resume as never)
-		const status = zone.querySelector('[role="status"]')
-		expect(status?.textContent).toBe('')
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Reprendre les demandes'))
-		await jsdomWindow.attendre(() => (status?.textContent ?? '') !== '')
-		expect(sent).toEqual([{ disponible: true }])
-		expect(status?.textContent).toContain('Tu as repris les demandes')
-	})
-
-	test('« Reprendre les demandes » : l’échec est dit et le bouton reste', async () => {
-		const fail = async () => ({ ok: false as const, message: 'Enregistrement impossible.' })
-		const zone = await panel(profileProgress(PAUSED), fail as never)
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Reprendre les demandes'))
-		await jsdomWindow.attendre(() => zone.textContent?.includes('Enregistrement impossible.') === true)
-		expect(jsdomWindow.bouton('Reprendre les demandes')).not.toBeNull()
-	})
-
-	test('pas de bouton quand la maquilleuse est disponible', async () => {
-		const zone = await panel(profileProgress(FULL), (async (v: { disponible: boolean }) => ({
-			ok: true,
-			valeurs: v,
-		})) as never)
+	test('en pause : le titre le dit, sans second bouton que l’interrupteur', async () => {
+		const zone = await panel(profileProgress(PAUSED))
+		expect(zone.querySelector('h2')?.textContent).toBe('Tu es en pause')
 		expect(zone.querySelector('button')).toBeNull()
 	})
 })

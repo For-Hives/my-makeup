@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AccountArrivalEvent } from '@/components/analytics/AccountFunnel'
+import { SignOutButtons } from '@/components/auth/SignOutButtons'
 import { AccountDeletion } from '@/components/dashboard/AccountDeletion'
 import { AvailabilitySwitch } from '@/components/dashboard/AvailabilitySwitch'
-import { ActivitySummary, SignOutCard } from '@/components/dashboard/overview/AccountSummary'
-import { CARD, SECONDARY, TITLE } from '@/components/dashboard/overview/card'
+import { ActivitySummary } from '@/components/dashboard/overview/AccountSummary'
+import { CARD, TITLE } from '@/components/dashboard/overview/card'
 import { OverviewHeader } from '@/components/dashboard/overview/OverviewHeader'
 import { OverviewStatus } from '@/components/dashboard/overview/OverviewStatus'
 import { PageOnline } from '@/components/dashboard/PageOnline'
@@ -16,13 +17,13 @@ import { readCheck } from '@/lib/activity/store'
 import { signInUrl } from '@/lib/auth/return-to'
 import { requireArtist } from '@/lib/auth/session'
 import { activityView } from '@/lib/dashboard/activity'
-import { AVAILABLE_TEXT, isAvailable, OUT_OF_SEARCH_TEXT, UNAVAILABLE_TEXT } from '@/lib/dashboard/availability'
+import { isAvailable } from '@/lib/dashboard/availability'
 import { readPasswordChangeMode } from '@/lib/dashboard/change-password'
 import { confirmationMode } from '@/lib/dashboard/deletion-confirmation'
 import { ensureProfile } from '@/lib/dashboard/empty-profile'
 import { greetingName } from '@/lib/dashboard/greeting'
 import { artistProfile, profileId } from '@/lib/dashboard/my-profile'
-import { pageIsOnline, profileProgress } from '@/lib/dashboard/progress'
+import { hasRequiredStep, pageIsOnline, profileProgress } from '@/lib/dashboard/progress'
 import { publicAddress } from '@/lib/dashboard/public-address'
 import { requestUser } from '@/lib/dashboard/request'
 import { serverEnv } from '@/lib/env'
@@ -39,8 +40,8 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Mon espace' }
 
 /**
- * « Mon espace » is a summary (issue 1073; decision of 24/10/2026): where her page stands, how far it is filled and what
- * misses (each point a link to its block of the edit mode), her views, her quote requests, her account. Her profile is
+ * « Mon espace » is a summary (issue 1073; decision of 24/10/2026), read in two seconds between two clients: her quote
+ * requests, where her page stands and the one thing to do next (a link to its block of the edit mode), her account. Her profile is
  * changed in the edit mode (`/auth/apercu-profil?mode=edition`) and nowhere else: no editor of her photo, name, zone,
  * services, contacts or networks lives here. The page hands the browser plain text, nothing of the account nor of the
  * session.
@@ -60,9 +61,10 @@ export default async function ProfilePage() {
 	const myQuotes = allProfileId === null ? [] : await readMyQuotes(context.payload, allProfileId)
 	const showQuotes =
 		(serverEnv().quoteRequests && profile.status === 'published') || myQuotes === null || myQuotes.length > 0
+	const hasQuotes = myQuotes !== null && myQuotes.length > 0
+	const quotes = <QuoteRequests quotes={myQuotes} mark={markMyQuoteRequest} />
 	// Her SIRET and where its check stands: for her eyes only (issue 1004).
 	const activity = activityView(profile.siret, await readCheck(context.payload, profile.id))
-	const available = isAvailable(profile.available)
 
 	return (
 		<main
@@ -72,35 +74,34 @@ export default async function ProfilePage() {
 				<RefreshSession expire={artist.expire} />
 				{progress.etat === 'vide' ? <AccountArrivalEvent /> : null}
 				<OverviewHeader
-					greeting={`Bonjour ${greetingName({ firstName: profile.firstName, accountName: artist.name })}, tu es connectée.`}
+					greeting={`Bonjour ${greetingName({ firstName: profile.firstName, accountName: artist.name })}`}
+					nextStep={hasRequiredStep(progress)}
 				/>
-				<OverviewStatus progress={progress} resume={saveMyAvailability} />
-				{pageIsOnline(progress) && profile.slug ? <PageOnline adresse={publicAddress(profile.slug)} /> : null}
-				<section
-					aria-label="Ma disponibilité"
-					data-testid="carte-disponibilite"
-					className={`${CARD} flex flex-wrap items-start justify-between gap-3`}
-				>
-					<div className="flex min-w-0 flex-col gap-1">
-						<h2 className={TITLE}>Disponibilité</h2>
-						<p className="font-medium">{available ? AVAILABLE_TEXT : UNAVAILABLE_TEXT}</p>
-						{available ? null : <p className={`text-sm ${SECONDARY}`}>{OUT_OF_SEARCH_TEXT}</p>}
-					</div>
-					<AvailabilitySwitch disponible={available} envoyer={saveMyAvailability} />
-				</section>
-				{showQuotes ? <QuoteRequests quotes={myQuotes} mark={markMyQuoteRequest} /> : null}
-				<ActivitySummary view={activity} />
-				<section aria-labelledby="mon-compte" data-testid="mon-compte" className="mt-2 flex flex-col gap-5">
-					<h2 id="mon-compte" className={`${TITLE} px-1`}>
+				{hasQuotes ? quotes : null}
+				<OverviewStatus progress={progress}>
+					{pageIsOnline(progress) && profile.slug ? <PageOnline adresse={publicAddress(profile.slug)} /> : null}
+					{/* On a page the team hid, the switch would change nothing. */}
+					{progress.etat === 'masque' ? null : (
+						<div data-testid="carte-disponibilite" className="mt-3 border-[#E6DCD5] border-t pt-2">
+							<AvailabilitySwitch disponible={isAvailable(profile.available)} envoyer={saveMyAvailability} />
+						</div>
+					)}
+				</OverviewStatus>
+				{showQuotes && !hasQuotes ? quotes : null}
+				<section aria-labelledby="mon-compte" data-testid="mon-compte" className={CARD}>
+					<h2 id="mon-compte" className={TITLE}>
 						Mon compte
 					</h2>
-					<SignOutCard />
-					<PasswordChange
-						mode={await readPasswordChangeMode(context.payload, artist.id)}
-						envoyer={changeMyPasswordAction}
-						demanderLien={requestSetPasswordLinkAction}
-					/>
-					<AccountDeletion mode={confirmationMode(context.utilisateur)} envoyer={deleteMyAccountAction} />
+					<div className="mt-2 divide-y divide-[#E6DCD5]">
+						<ActivitySummary view={activity} />
+						<PasswordChange
+							mode={await readPasswordChangeMode(context.payload, artist.id)}
+							envoyer={changeMyPasswordAction}
+							demanderLien={requestSetPasswordLinkAction}
+						/>
+						<SignOutButtons />
+						<AccountDeletion mode={confirmationMode(context.utilisateur)} envoyer={deleteMyAccountAction} />
+					</div>
 				</section>
 			</div>
 		</main>

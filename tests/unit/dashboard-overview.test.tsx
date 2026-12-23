@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { ActivitySummary } from '@/components/dashboard/overview/AccountSummary'
 import { OverviewStatus } from '@/components/dashboard/overview/OverviewStatus'
 import type { DashboardProfile } from '@/lib/dashboard/dashboard-profile'
 import { blockAnchor, CRITERION_BLOCK } from '@/lib/dashboard/edit-blocks'
@@ -9,11 +10,14 @@ import { gaugePercent, type Missing, overviewStatus, profileProgress } from '@/l
 import { editPath } from '@/lib/direct-edit/edit-mode'
 import { CRITERIA } from '@/lib/profile/completeness'
 import { ANNECY } from '../support/completeness-cases'
+import { openWindow } from '../support/dom-react'
 
 /**
  * « Mon espace » is a summary (issue 1073): the status of her profile, how far it is filled, what misses with a link
  * to the block of the edit mode that completes it, her views, and no editor of her profile. Made-up values only.
  */
+
+const jsdomWindow = openWindow()
 
 const PUBLISHABLE: DashboardProfile = {
 	id: 1,
@@ -33,32 +37,46 @@ describe('le statut du profil', () => {
 	})
 
 	test('publiable mais pas indexable : visible, et Google est dit à part', () => {
-		const status = overviewStatus(profileProgress({ ...PUBLISHABLE, description: 'Court.', serviceOffers: [] }))
-		expect(status.code).toBe('visible')
-		expect(status.text).toContain('Google')
-		expect(status.text).not.toContain('Google peut la trouver')
+		const progress = profileProgress({ ...PUBLISHABLE, description: 'Court.', serviceOffers: [] })
+		expect(overviewStatus(progress).code).toBe('visible')
+		const html = renderToStaticMarkup(<OverviewStatus progress={progress} />)
+		expect(html).toContain('Pour être sur Google')
+		expect(renderToStaticMarkup(<OverviewStatus progress={profileProgress(PUBLISHABLE)} />)).not.toContain('Google')
 	})
 
-	test('vide ou incomplet : en brouillon', () => {
-		expect(overviewStatus(profileProgress({ id: 2 })).code).toBe('draft')
-		expect(overviewStatus(profileProgress({ ...PUBLISHABLE, networks: {} })).code).toBe('draft')
+	test('vide : en brouillon ; incomplet, donc déjà dans la recherche : jamais « brouillon »', () => {
+		expect(overviewStatus(profileProgress({ id: 2 }))).toMatchObject({
+			code: 'draft',
+			title: 'Ta page est en brouillon',
+		})
+		expect(overviewStatus(profileProgress({ ...PUBLISHABLE, networks: {} }))).toMatchObject({
+			code: 'draft',
+			title: 'Ta page est incomplète',
+		})
 	})
 
 	test('masqué par l’équipe : le motif, jamais « visible »', () => {
-		const status = overviewStatus(profileProgress({ ...PUBLISHABLE, status: 'hidden', reason: 'Photos hors sujet.' }))
-		expect(status.code).toBe('hidden')
-		expect(`${status.title} ${status.text}`).toContain('Photos hors sujet.')
-		expect(`${status.title} ${status.text}`).not.toMatch(/visible de toutes|publiable/)
+		const progress = profileProgress({ ...PUBLISHABLE, status: 'hidden', reason: 'Photos hors sujet.' })
+		expect(overviewStatus(progress)).toMatchObject({ code: 'hidden', title: 'L’équipe a masqué ta page' })
+		const html = renderToStaticMarkup(<OverviewStatus progress={progress} />)
+		expect(html).toContain('Raison : Photos hors sujet.')
+		expect(html).not.toMatch(/est en ligne|publiable/)
 	})
 
 	test('en pause : la page reste visible, la recherche l’écarte', () => {
 		const status = overviewStatus(profileProgress({ ...PUBLISHABLE, available: false }))
-		expect(status).toMatchObject({ code: 'visible', paused: true })
+		expect(status).toMatchObject({ code: 'visible', title: 'Tu es en pause', paused: true })
 	})
 })
 
 describe('l’avancement', () => {
-	const missing = (requis: boolean, google = false): Missing => ({ critere: 'description', texte: '', requis, google })
+	const missing = (requis: boolean, google = false): Missing => ({
+		critere: 'description',
+		texte: '',
+		action: '',
+		requis,
+		google,
+	})
 
 	test('le pourcentage de la règle unique, jamais 100 % tant qu’un point indispensable manque', () => {
 		expect(gaugePercent(profileProgress(PUBLISHABLE))).toBe(profileProgress(PUBLISHABLE).pourcentage)
@@ -73,7 +91,7 @@ describe('l’avancement', () => {
 describe('la liste de ce qui manque', () => {
 	test('chaque point mène au bloc de l’édition qui le complète', () => {
 		const html = renderToStaticMarkup(<OverviewStatus progress={profileProgress({ id: 2 })} />)
-		expect(html).toContain('Ton profil est rempli à ')
+		expect(html).toContain('Profil rempli à ')
 		for (const criterion of CRITERIA) {
 			const block = CRITERION_BLOCK[criterion]
 			expect(html).toContain(`href="${editPath()}#${blockAnchor(block)}"`)
@@ -81,6 +99,21 @@ describe('la liste de ce qui manque', () => {
 		// Every link goes to the edit mode, never to an editor of this page.
 		const links = [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1] ?? '')
 		expect(links.filter(link => link.startsWith('#carte-') || link.startsWith('#bloc-'))).toEqual([])
+	})
+})
+
+describe('la vérification du SIRET', () => {
+	test.each([
+		['none', ''],
+		['pending', 'Vérification en cours, environ un jour'],
+		['active', 'Affiché sur ta page'],
+		['ceased', 'Pas affiché : activité fermée. Vérifie ton SIRET.'],
+		['not-found', 'Pas affiché : SIRET introuvable.'],
+	] as const)('%s', async (state, note) => {
+		const siret = state === 'none' ? null : '732 829 320 00074'
+		const zone = await jsdomWindow.monter(<ActivitySummary view={{ siret, state, checkedOn: null }} />)
+		const link = siret === null ? 'Ajouter mon SIRET' : 'Modifier mon SIRET'
+		expect(zone.textContent).toBe(`Badge « Activité vérifiée »${note}${link}`)
 	})
 })
 

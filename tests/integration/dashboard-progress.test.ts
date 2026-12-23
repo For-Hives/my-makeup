@@ -111,7 +111,7 @@ describe('292 : le motif du masquage n’est lu que par sa propriétaire', () =>
 		expect(seen?.reason).toBe(reason)
 		const block = profileProgress(seen as NonNullable<typeof seen>)
 		expect(block.etat).toBe('masque')
-		expect(block.consequence).toContain(reason)
+		expect(block.reason).toBe(reason)
 
 		// Another artist reads her own profile only, and nothing of the first one's reason.
 		const hers = await artistProfile(payload, otherUser)
