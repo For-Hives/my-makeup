@@ -34,7 +34,7 @@ test('le service répond 200, puis tombe en panne (500)', async () => {
 bun --no-env-file test tests/unit/bench-outgoing-http.test.ts
 ```
 
-`http`, `HttpResponse` et `delay` sont ceux de MSW 2, que `tests/support/outgoing-http.ts` redonne : tout ce que dit [la documentation de MSW](https://mswjs.io/docs/http) sur une déclaration s'applique. Seul `simuler` est propre à ce dépôt.
+`http`, `HttpResponse` et `delay` sont ceux de MSW 3, que `tests/support/outgoing-http.ts` redonne : tout ce que dit [la documentation de MSW](https://mswjs.io/docs/http) sur une déclaration s'applique. Seul `simuler` est propre à ce dépôt.
 
 ## Les gestes
 
@@ -94,7 +94,7 @@ Une requête vers un hôte du banc n'est pas interceptée : elle atteint le vrai
 
 Deux couches, démarrées une fois par lancement, avant tout fichier de test.
 
-**1. La simulation.** MSW prend la place du `fetch` global. Il répond à la place du service déclaré. Sans déclaration, il laisse passer un hôte du banc et refuse tout autre.
+**1. La simulation.** MSW prend la place du `fetch` global et du `WebSocket` global, par `defineNetwork` (`msw/experimental`) et les intercepteurs de `@mswjs/interceptors`. Le `setupServer` de `msw/node` ne marche pas sous bun depuis MSW 3 : il répond dans les sockets de Node, que le `fetch` de bun n'ouvre pas ([réponse de l'auteur](https://github.com/mswjs/msw/issues/2811)). Il répond à la place du service déclaré. Sans déclaration, il laisse passer un hôte du banc et refuse tout autre.
 
 **2. Le filet.** Sous bun, MSW ne voit que le `fetch` global (vérifié le 14/10/2026, bun 1.3.14 et MSW 2.15.0). Les autres sorties finissent toutes dans le client HTTP de bun, qui obéit aux variables de proxy. Le banc les règle sur un serveur ouvert dans le processus du test : il lit où allait la requête, la note et raccroche.
 
@@ -121,4 +121,4 @@ Deux couches, démarrées une fois par lancement, avant tout fichier de test.
 
 ## Dépendance
 
-Aucune dépendance ajoutée : MSW 2.15.0 était déjà dans `package.json`, en développement seulement.
+MSW 3.0.13 et `@mswjs/interceptors` 0.45.16, dont MSW se sert lui-même : tous deux en développement seulement.
