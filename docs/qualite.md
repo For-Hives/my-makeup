@@ -257,11 +257,11 @@ Un garde-fou lit un texte. Il arrête les fautes connues, pas toutes les ruses. 
 - **Mettre en cache** : seulement `.next/cache`. Aucune étape ne dépend du cache.
 - **Écrire un fichier JavaScript** : non. Si un outil en génère un, l'ajouter à la liste de la garde C08.
 
-Les actions utilisées, vérifiées le 14/10/2026 (date de publication, base d'avis de GitHub et avis du dépôt de chaque action : aucun avis ouvert) :
+Les actions utilisées, vérifiées le 14/10/2026, puis le 24/12/2026 pour les actions `actions/checkout` et `actions/setup-node` (date de publication, base d'avis de GitHub et avis du dépôt de chaque action : aucun avis ouvert) :
 
 | Action | Version | Publiée le |
 |---|---|---|
-| `actions/checkout` | v6.1.0 | 20/07/2026 |
+| `actions/checkout` | v7.0.1 | 20/07/2026 |
 | `actions/setup-node` | v6.5.0 | 14/07/2026 |
 | `oven-sh/setup-bun` | v2.2.0 | 14/03/2026 |
 | `actions/upload-artifact` | v7.0.1 | 10/04/2026 |

@@ -303,7 +303,7 @@ const brokenCi = (from: string | RegExp, to: string): Workflow => readWorkflow(C
 
 const required = (JSON.parse(read('ci/required-checks.json')) as { checks: RequiredCheck[] }).checks
 
-const CHECKOUT = 'uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0'
+const CHECKOUT = 'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
 /** An expression of GitHub Actions, `\${{ … }}`, written so that it is not read as a template of this file. */
 const expression = (inner: string): string => `\${{ ${inner} }}`
 /** A full commit that pins nothing real: forty times the same digit. */
@@ -563,9 +563,9 @@ describe('every action is pinned by its commit', () => {
 	})
 
 	test.each([
-		['a tag', 'uses: actions/checkout@v6 # v6.1.0', 'n’est pas figée par un commit complet'],
+		['a tag', 'uses: actions/checkout@v7 # v7.0.1', 'n’est pas figée par un commit complet'],
 		['a branch', 'uses: actions/checkout@main', 'n’est pas figée par un commit complet'],
-		['a short commit', 'uses: actions/checkout@d23441a # v6.1.0', 'n’est pas figée par un commit complet'],
+		['a short commit', 'uses: actions/checkout@3d3c42e # v7.0.1', 'n’est pas figée par un commit complet'],
 		['a commit without its version', `uses: actions/checkout@${A_COMMIT}`, 'doit finir par sa version en commentaire'],
 		['a container image as an action', 'uses: docker://alpine:3.22', 'n’est pas figée par un commit complet'],
 	])('red on %s', (_fault, uses, expected) => {
