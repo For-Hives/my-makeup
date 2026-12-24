@@ -111,7 +111,8 @@ function bunDefect(args: string[]): string | undefined {
 }
 
 function bunxDefect(args: string[]): string | undefined {
-	const name = args[0] ?? ''
+	// `--bun` runs the tool under bun instead of Node.
+	const name = (args[0] === '--bun' ? args[1] : args[0]) ?? ''
 	return PACKAGES.has(name) || BINARIES.has(name) ? undefined : `no dependency of package.json gives « ${name} »`
 }
 
@@ -258,6 +259,7 @@ describe('the checks themselves', () => {
 			'bun scripts/migration/urls-doc.ts --check',
 			'bunx @biomejs/biome check .',
 			'bunx playwright screenshot --viewport-size=390,844 http://127.0.0.1:3000/ /tmp/capture.png',
+			'bunx --bun playwright install chromium',
 			'docker compose up -d --wait',
 			'git status -sb',
 		]
@@ -276,6 +278,7 @@ describe('the checks themselves', () => {
 		expect(commandDefect('bun --no-env-file')).toBe('bun is given no command')
 		expect(commandDefect('bun add left-pad')).toBe('« bun add » is not a command the guides give')
 		expect(commandDefect('bunx paquet-inconnu')).toBe('no dependency of package.json gives « paquet-inconnu »')
+		expect(commandDefect('bunx --bun paquet-inconnu')).toBe('no dependency of package.json gives « paquet-inconnu »')
 		expect(commandDefect('docker compose -f compose.absent.yml up')).toBe(
 			'the compose file « compose.absent.yml » does not exist'
 		)
