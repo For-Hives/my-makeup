@@ -226,7 +226,9 @@ export function newestChromium(folder = path.join(homedir(), '.cache', 'ms-playw
 		: []
 	const newest = builds[0]
 	if (!newest)
-		throw new Refused('Aucun Chromium de Playwright dans ~/.cache/ms-playwright : `bunx playwright install chromium`.')
+		throw new Refused(
+			'Aucun Chromium de Playwright dans ~/.cache/ms-playwright : `bunx --bun playwright install chromium`.'
+		)
 	return path.join(folder, newest.name, 'chrome-linux64', 'chrome')
 }
 

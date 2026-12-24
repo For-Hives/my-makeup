@@ -75,7 +75,7 @@ Ce que ces tests ne prouvent pas : le rendu d'un vrai lecteur d'écran et le cla
 bunx playwright screenshot --viewport-size=390,844 --full-page http://127.0.0.1:3000/ /tmp/capture-390.png
 ```
 
-L'adresse est celle de la page changée, sur le serveur local (`bun run dev`). La capture s'écrit hors du dépôt. Elle demande le navigateur de Playwright, installé une fois par poste avec `bunx playwright install chromium` ([`docs/tests/e2e.md`](tests/e2e.md)).
+L'adresse est celle de la page changée, sur le serveur local (`bun run dev`). La capture s'écrit hors du dépôt. Elle demande le navigateur de Playwright, installé une fois par poste avec `bunx --bun playwright install chromium` ([`docs/tests/e2e.md`](tests/e2e.md)).
 
 Ce qu'on y cherche :
 
@@ -91,7 +91,7 @@ La configuration de Biome est celle du dépôt de référence, PortefolioAndy. E
 | Sujet | Dépôt de référence | Ici | Pourquoi |
 |---|---|---|---|
 | Fichiers vus par Biome | Les sources et les « stories » | Les sources, `tests/` et `scripts/` | Pas de « stories » ici ; les tests sont tenus aux mêmes règles, et un `.only` ou un `.skip` oublié est une erreur |
-| Node | 25 | 24 (`.nvmrc`) | Version maintenue jusqu'au 30/04/2028 |
+| Node | 25 | 26 (`.nvmrc`) | Version maintenue jusqu'au 30/04/2029 |
 | Essais de bout en bout | `*.spec.js` | `*.spec.ts` | TypeScript partout |
 | `tsconfig.json` | `strict` | `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch` | Code neuf : aucun coût de reprise |
 
@@ -164,7 +164,7 @@ La CI se lance à chaque pull request et à chaque poussée sur `v3`. Cinq jobs 
 - Le nombre de lots de chaque job est `SHARDS`, dans `tests/support/ci-guardrails.ts`. Pour le changer : la matrice (`shard: [1, …, N]`), le nom du job (`… (${{ matrix.shard }}/N)`), le diviseur de la commande (`--shard=${{ matrix.shard }}/N`) et `SHARDS`, dans le même commit. La garde refuse qu'un des quatre dise un autre nombre : une matrice et un diviseur différents perdraient des tests sans rien dire.
 - Pourquoi des lots : au 15/10/2026, environ 2 000 tests d'intégration et 450 essais de bout en bout. En un job, les tests d'intégration duraient 7 min 40 s et un lot `e2e` sur deux dépassait ses 10 minutes ; découpés, chaque lot reste loin de sa limite (« Durée de la CI »).
 - Les tests d'intégration et les essais de bout en bout tournent sur le même banc de test que sur un poste, avec les mêmes commandes : chaque job démarre le sien.
-- Le navigateur des essais de bout en bout s'installe par `bunx playwright install chromium`, sans `--with-deps` : l'image du runner a déjà toutes les bibliothèques de Chromium sans écran, et `--with-deps` n'ajoutait que des polices et un écran virtuel, tirés du miroir Ubuntu du runner. Le 22/10/2026 ce miroir s'est arrêté (un paquet de 5 Mo en 80 secondes, puis plus un octet pendant 7 minutes) : trois lots `e2e` sur huit ont passé leurs 10 minutes là, annulés avant tout essai (ticket 312). Le crawl des interfaces joue seul, dans son propre passage (`docs/tests/e2e.md`).
+- Le navigateur des essais de bout en bout s'installe par `bunx --bun playwright install chromium`, sans `--with-deps` : l'image du runner a déjà toutes les bibliothèques de Chromium sans écran, et `--with-deps` n'ajoutait que des polices et un écran virtuel, tirés du miroir Ubuntu du runner. Le 22/10/2026 ce miroir s'est arrêté (un paquet de 5 Mo en 80 secondes, puis plus un octet pendant 7 minutes) : trois lots `e2e` sur huit ont passé leurs 10 minutes là, annulés avant tout essai (ticket 312). Le crawl des interfaces joue seul, dans son propre passage (`docs/tests/e2e.md`).
 - La plus longue chaîne, `build` puis `ci-ok`, est limitée à 14 minutes : voir « Durée de la CI ».
 - Chaque commande tourne sous `bash -eo pipefail` (`defaults: run: shell: bash`) : une commande qui échoue arrête son étape, même au milieu d'un tube.
 - La CI ne lit aucun secret. Les deux variables que réclame le CLI de Payload reçoivent des valeurs de remplissage, écrites en clair dans le fichier.
@@ -383,7 +383,7 @@ gh pr list --repo For-Hives/my-makeup --author "app/renovate" --state open
 | Sécurité | Un correctif de faille connue est proposé tout de suite, sans le jour d'attente, avec l'étiquette `securite`. Il est fusionné seul dès que les checks sont verts quand la règle de fusion automatique le donne (un correctif ou une mineure, hors 0.x, hors des paquets jamais fusionnés seuls) ; une majeure ne l'est jamais. Le bloc `vulnerabilityAlerts` ne porte pas `automerge` : Renovate l'applique par-dessus toutes les règles, `true` y fusionnerait aussi une majeure. |
 | `bun.lock` | Recalculé une fois par mois, le premier du mois. Jamais fusionné seul : beaucoup de dépendances indirectes y montent d'un coup, une personne relit. Elles ont au moins 1 jour (`bunfig.toml`). |
 | Limites | TypeScript reste en 6, jsdom en 31.0 ([`docs/tests/composants.md`](tests/composants.md), « Dépendance »), Node sur une ligne à support long (24, puis 26). |
-| Non suivi | `engines.node` : il vaut « 24.x », et Renovate le figerait sur une version exacte. |
+| Non suivi | `engines.node` : il vaut « 26.x », et Renovate le figerait sur une version exacte. |
 
 Ce qui monte ensemble, dans une seule pull request :
 

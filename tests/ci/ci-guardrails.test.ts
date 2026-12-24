@@ -71,16 +71,16 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 	})
 
 	test.each([
-		['a floating Node in .nvmrc', { ...versions, nvmrc: '24\n' }, '.nvmrc doit donner une version exacte'],
+		['a floating Node in .nvmrc', { ...versions, nvmrc: '26\n' }, '.nvmrc doit donner une version exacte'],
 		[
 			'another Node in .nvmrc than in the Dockerfile',
-			{ ...versions, nvmrc: '24.20.0\n' },
-			'attendu node:24.20.0-bookworm-slim',
+			{ ...versions, nvmrc: '26.14.0\n' },
+			'attendu node:26.14.0-bookworm-slim',
 		],
 		[
 			'another Node line in engines',
 			{ ...versions, packageJson: { ...packageJson, engines: { node: '22.x' } } },
-			'engines.node doit valoir « 24.x »',
+			'engines.node doit valoir « 26.x »',
 		],
 		[
 			'another bun in packageManager than in the Dockerfile',
@@ -99,10 +99,10 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 				dockerfile: broken(
 					dockerfile,
 					/FROM node:[\d.]+-bookworm-slim(@\S+) AS run/,
-					'FROM node:24-bookworm-slim$1 AS run'
+					'FROM node:26-bookworm-slim$1 AS run'
 				),
 			},
-			'FROM node:24-bookworm-slim : attendu node:',
+			'FROM node:26-bookworm-slim : attendu node:',
 		],
 		[
 			'an image without its digest',
@@ -543,7 +543,7 @@ describe('C04: the workflows install the Node of .nvmrc and the bun of package.j
 		[
 			'a Node version written in the workflow',
 			'node-version-file: .nvmrc',
-			'node-version: 24',
+			'node-version: 26',
 			'node-version-file: .nvmrc',
 		],
 		[
@@ -1062,9 +1062,9 @@ describe('the CI runs the integration tests and the end-to-end tests on the test
 		],
 		[
 			'end-to-end tests without their browser',
-			'      - name: Browser of Playwright\n        run: bunx playwright install chromium\n',
+			'      - name: Browser of Playwright\n        run: bunx --bun playwright install chromium\n',
 			'',
-			'job e2e : il doit lancer « bunx playwright install chromium »',
+			'job e2e : il doit lancer « bunx --bun playwright install chromium »',
 		],
 		[
 			'end-to-end tests without Node',

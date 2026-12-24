@@ -98,7 +98,7 @@ describe('what Renovate follows in this repository', () => {
 			expect(inFile(section)).toEqual(Object.keys(packageJson[section] ?? {}))
 		expect(inFile('overrides').length).toBeGreaterThan(0)
 		expect(dependency('bun')).toMatchObject({ depType: 'packageManager', datasource: 'npm', version: '1.3.14' })
-		expect(dependency('node')).toMatchObject({ depType: 'engines', datasource: 'node-version', version: '24.x' })
+		expect(dependency('node')).toMatchObject({ depType: 'engines', datasource: 'node-version', version: '26.x' })
 	})
 
 	test('the images, the Node of .nvmrc, the actions and the runner are read too', () => {

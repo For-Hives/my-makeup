@@ -181,8 +181,9 @@ jobs:
       # headless Chromium reads; `--with-deps` only added fonts (Japanese, Thai, Chinese) and a virtual screen the tests
       # never use, fetched from the Ubuntu mirror of the runner. That mirror stalled on 22/10/2026 (one package of 5 MB
       # in 80 seconds, then not a byte for 7 minutes): three shards in eight spent their 10 minutes there, before any test.
+      # `--bun`: under Node 26, the installer of Playwright 1.59.1 downloads the browser and never ends.
       - name: Browser of Playwright
-        run: bunx playwright install chromium
+        run: bunx --bun playwright install chromium
       - name: Start the test bench
         run: bun run bench:up
       # GitHub sets CI=true: a test left in `.only` fails the run, a failed test is retried twice.

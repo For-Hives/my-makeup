@@ -58,7 +58,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
       - name: Browser of Playwright
-        run: bunx playwright install chromium
+        run: bunx --bun playwright install chromium
       - name: Start the test bench
         run: bun run bench:up
       - name: Slow journeys
@@ -90,7 +90,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
       - name: Browser of Playwright
-        run: bunx playwright install chromium
+        run: bunx --bun playwright install chromium
       - name: Start the test bench
         run: bun run bench:up
       - name: Visual comparison of the key pages

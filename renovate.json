@@ -84,7 +84,7 @@
 			"prPriority": 10
 		},
 		{
-			"description": "engines.node vaut « 24.x » : la garde C04 le tient sur la ligne de .nvmrc, à la main. Renovate le figerait sur une version exacte.",
+			"description": "engines.node vaut « 26.x » : la garde C04 le tient sur la ligne de .nvmrc, à la main. Renovate le figerait sur une version exacte.",
 			"matchDepTypes": ["engines"],
 			"enabled": false
 		},
