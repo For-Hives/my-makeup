@@ -636,7 +636,7 @@ La CI ne lit aucun secret, n'a aucun filtre de chemins et ne tolère aucun éche
 
 ## Mises à jour des dépendances
 
-`renovate.json` porte les règles que Renovate suivra pour proposer les nouvelles versions : versions exactes, 3 jours d'attente (aucun pour un correctif de faille connue), majeures sur approbation, et une fusion automatique réservée aux petites mises à jour, derrière le check requis `ci-ok`. Payload, Next, Biome et Playwright ne sont jamais fusionnés seuls.
+`renovate.json` porte les règles que Renovate suivra pour proposer les nouvelles versions : versions exactes, 1 jour d'attente (aucun pour un correctif de faille connue), majeures sur approbation, et une fusion automatique réservée aux petites mises à jour, derrière le check requis `ci-ok`. Payload, Next, Biome et Playwright ne sont jamais fusionnés seuls.
 
 - **Ces règles n'ont aucun effet avant la bascule.** Renovate ne lit que le `renovate.json` de la branche par défaut : tant que `main` porte l'ancien site, c'est le sien qui s'applique, en sécurité seule.
 - Une garde de `tests/ci/` fige les règles, et `bun run renovate:validate` demande à Renovate s'il sait lire le fichier.
