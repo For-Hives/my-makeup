@@ -967,7 +967,7 @@ describe('the time limits of the CI: no run lasts 15 minutes', () => {
 
 describe('the CI runs the integration tests and the end-to-end tests on the test bench, in shards', () => {
 	const SETUP_NODE_OF_E2E =
-		'      # Playwright runs under Node, not bun.\n      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0\n        with:\n          node-version-file: .nvmrc\n          package-manager-cache: false\n'
+		'      # Playwright runs under Node, not bun.\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n          package-manager-cache: false\n'
 	const BENCH_OF_INTEGRATION =
 		'      - name: Start the test bench\n        run: bun run bench:up\n      - name: Integration tests\n'
 	const SHARD = expression('matrix.shard')

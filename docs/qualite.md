@@ -262,7 +262,7 @@ Les actions utilisées, vérifiées le 14/10/2026, puis le 24/12/2026 pour les a
 | Action | Version | Publiée le |
 |---|---|---|
 | `actions/checkout` | v7.0.1 | 20/07/2026 |
-| `actions/setup-node` | v6.5.0 | 14/07/2026 |
+| `actions/setup-node` | v7.2.0 | 02/12/2026 |
 | `oven-sh/setup-bun` | v2.2.0 | 14/03/2026 |
 | `actions/upload-artifact` | v7.0.1 | 10/04/2026 |
 
