@@ -14,10 +14,10 @@ Aucun essai ne vise le site en ligne : voir « Ce qui empêche de viser la prod 
 ## Une fois par poste : le navigateur
 
 ```sh
-bunx playwright install chromium
+bunx --bun playwright install chromium
 ```
 
-Le navigateur s'installe hors du dépôt, dans le cache de Playwright. Il faut aussi Node 24 (`.nvmrc`) : Playwright tourne sous Node, pas sous bun.
+Le navigateur s'installe hors du dépôt, dans le cache de Playwright. Il faut aussi Node 26 (`.nvmrc`) : les essais de Playwright tournent sous Node, pas sous bun. Seule l'installation passe par bun (`--bun`) : sous Node 26, celle de Playwright 1.59.1 ne se termine jamais (vérifié le 24/12/2026).
 
 ## Lancer
 
@@ -175,7 +175,7 @@ En CI, un essai en échec est rejoué deux fois, et un essai laissé en `.only` 
 Le job `e2e` de `.github/workflows/ci.yml` lance les essais en six lots côte à côte, de `e2e (1/6)` à `e2e (6/6)`. Chaque lot fait ce qu'on fait sur un poste :
 
 ```sh
-bunx playwright install --with-deps chromium   # le navigateur, et les bibliothèques du système qu'il demande
+bunx --bun playwright install --with-deps chromium   # le navigateur, et les bibliothèques du système qu'il demande
 bun run bench:up
 bun run test:e2e --shard=1/6                   # son sixième des essais ; les autres lots lancent --shard=2/6 à 6/6
 ```

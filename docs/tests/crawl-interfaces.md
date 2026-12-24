@@ -19,7 +19,7 @@ UI_CRAWL_TARGET=https://my-makeup.fr bun run cutover:ui-crawl             # le s
 | `UI_CRAWL_ACCESS_USER`, `UI_CRAWL_ACCESS_PASSWORD` | Facultatives : l'accès protégé de l'hôte temporaire. Les deux ensemble ou aucune ; refusées pour tout autre hôte. Ils ne partent que vers `https://v3.my-makeup.fr` et ne s'écrivent jamais |
 | `UI_CRAWL_OUTPUT` | Facultative. Un fichier où écrire aussi le rapport, en JSON |
 
-Il faut le Chromium de Playwright, installé une fois par poste : `bunx playwright install chromium` ([`e2e.md`](e2e.md)). La commande ne lit aucun fichier `.env`.
+Il faut le Chromium de Playwright, installé une fois par poste : `bunx --bun playwright install chromium` ([`e2e.md`](e2e.md)). La commande ne lit aucun fichier `.env`.
 
 | Code de sortie | Sens |
 |---|---|

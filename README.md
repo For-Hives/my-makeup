@@ -296,7 +296,7 @@ Tests : `tests/unit/dashboard-progress.test.tsx` (U01, U02, U04 à U08), `tests/
 
 ## Démarrer en local
 
-Il faut [bun](https://bun.sh) 1.3.14, Node 24 (`.nvmrc`), Docker avec Compose et `openssl`.
+Il faut [bun](https://bun.sh) 1.3.14, Node 26 (`.nvmrc`), Docker avec Compose et `openssl`.
 
 ### 1. Installer
 
@@ -565,7 +565,7 @@ bun --no-env-file test tests/unit/health.test.ts tests/unit/version.test.ts
 
 ## Image Docker
 
-Le `Dockerfile` construit l'image que l'hébergeur déploie : le serveur autonome de Next.js (`output: 'standalone'`) sur Node 24, sans bun, sans sources et sans dépendances de développement.
+Le `Dockerfile` construit l'image que l'hébergeur déploie : le serveur autonome de Next.js (`output: 'standalone'`) sur Node 26, sans bun, sans sources et sans dépendances de développement.
 
 L'image lance ce serveur autonome (`node server.js`). Sur ton poste, `bun run start` sert le même build avec `next start` : Next affiche alors « "next start" does not work with "output: standalone" configuration ». Cet avertissement est attendu : le site est servi normalement. `bun run start` reste la commande de ton poste, avec ses options `-p` et `-H`.
 

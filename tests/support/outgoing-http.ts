@@ -32,7 +32,9 @@
  */
 
 import { type AddressInfo, createServer } from 'node:net'
-import { type SetupServer, setupServer } from 'msw/node'
+import { FetchInterceptor } from '@mswjs/interceptors/fetch/web'
+import { WebSocketInterceptor } from '@mswjs/interceptors/WebSocket'
+import { defineNetwork, HttpNetworkFrame, InterceptorSource, WebSocketNetworkFrame } from 'msw/experimental'
 import { BENCH_HOSTS } from './environment-guard'
 
 // What a declaration is written with. `delay('infinite')` is a service that never answers.
@@ -173,7 +175,38 @@ function openNet(): Promise<number> {
 	})
 }
 
-let server: SetupServer | undefined
+/** What MSW found no declaration for: a request, or a WebSocket being opened, which starts as a GET. */
+function unhandledRequest(frame: unknown): Request {
+	if (frame instanceof HttpNetworkFrame) return frame.data.request
+	if (frame instanceof WebSocketNetworkFrame) return new Request(frame.data.connection.client.url)
+	throw new Error('MSW a intercepté une sortie que le banc ne connaît pas : tests/support/outgoing-http.ts.')
+}
+
+/**
+ * MSW, on the two globals bun lets it replace. `setupServer` of `msw/node` answers inside the sockets
+ * of Node, which the `fetch` of bun never opens: every declaration would go unheard. The network
+ * below is the one MSW asks other runtimes to define (github.com/mswjs/msw/issues/2811).
+ */
+const fetchInterceptor = new FetchInterceptor()
+type Interceptors = ConstructorParameters<typeof InterceptorSource>[0]['interceptors']
+const network = defineNetwork({
+	// The types of `fetch/web` are those of the browser build: the same class, declared twice.
+	sources: [
+		new InterceptorSource({
+			interceptors: [fetchInterceptor, new WebSocketInterceptor()] as unknown as Interceptors,
+		}),
+	],
+	// No line in the console for each simulated request, as `setupServer` does.
+	context: { quiet: true },
+	// A function, not 'error': MSW's own strategy lets a request for a picture or a stylesheet out.
+	onUnhandledFrame({ frame }) {
+		const refusal = requestRefusal(unhandledRequest(frame))
+		if (isBenchHost(refusal.hote)) return
+		refusalNotes.push(refusal)
+		throw new UnmockedRequest([refusal])
+	},
+})
+let listening = false
 let startup: Promise<void> | undefined
 
 async function start(): Promise<void> {
@@ -182,16 +215,11 @@ async function start(): Promise<void> {
 	// Both spellings of the IPv6 loopback: the variable is matched against the host as written in the address.
 	for (const name of VARIABLES_WITHOUT_PROXY) process.env[name] = [...BENCH_HOSTS, '[::1]'].join(',')
 
-	server = setupServer()
-	server.listen({
-		// A function, not 'error': MSW's own strategy lets a request for a picture or a stylesheet out.
-		onUnhandledRequest(requete) {
-			const refusal = requestRefusal(requete)
-			if (isBenchHost(refusal.hote)) return
-			refusalNotes.push(refusal)
-			throw new UnmockedRequest([refusal])
-		},
-	})
+	await network.enable()
+	// MSW copies each response for an event that nobody listens to here, and bun 1.3.14 then gives the
+	// caller an empty body (fixed in bun 1.4.5): without a listener, there is no copy.
+	fetchInterceptor.removeAllListeners('response')
+	listening = true
 }
 
 /**
@@ -208,15 +236,15 @@ export function startHttpOutgoing(): Promise<void> {
  * declarations match. The last declaration made wins; in one call, the first one given wins.
  * To simulate a service for every test of a file, declare it in a `beforeEach`.
  */
-export function simulate(...declarations: Parameters<SetupServer['use']>): void {
-	if (!server)
+export function simulate(...declarations: Parameters<typeof network.use>): void {
+	if (!listening)
 		throw new Error(
 			'Le banc du HTTP sortant n’est pas démarré. Lance les tests depuis la racine du dépôt : bunfig.toml y charge tests/support/preload-outgoing-http.ts avant tout fichier de test.'
 		)
-	server.use(...declarations)
+	network.use(...declarations)
 }
 
 /** Forgets every declaration: the next test starts with none. */
 export function forgetSimulations(): void {
-	server?.resetHandlers()
+	network.resetHandlers()
 }

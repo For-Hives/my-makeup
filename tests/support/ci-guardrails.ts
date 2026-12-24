@@ -631,7 +631,7 @@ export const BENCH_JOBS = {
 	],
 	e2e: [
 		'bun install --frozen-lockfile',
-		'bunx playwright install chromium',
+		'bunx --bun playwright install chromium',
 		'bun run bench:up',
 		`bun run test:e2e --shard=${SHARD}/${SHARDS.e2e}`,
 	],

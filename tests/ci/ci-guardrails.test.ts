@@ -71,16 +71,16 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 	})
 
 	test.each([
-		['a floating Node in .nvmrc', { ...versions, nvmrc: '24\n' }, '.nvmrc doit donner une version exacte'],
+		['a floating Node in .nvmrc', { ...versions, nvmrc: '26\n' }, '.nvmrc doit donner une version exacte'],
 		[
 			'another Node in .nvmrc than in the Dockerfile',
-			{ ...versions, nvmrc: '24.20.0\n' },
-			'attendu node:24.20.0-bookworm-slim',
+			{ ...versions, nvmrc: '26.14.0\n' },
+			'attendu node:26.14.0-bookworm-slim',
 		],
 		[
 			'another Node line in engines',
 			{ ...versions, packageJson: { ...packageJson, engines: { node: '22.x' } } },
-			'engines.node doit valoir « 24.x »',
+			'engines.node doit valoir « 26.x »',
 		],
 		[
 			'another bun in packageManager than in the Dockerfile',
@@ -99,10 +99,10 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 				dockerfile: broken(
 					dockerfile,
 					/FROM node:[\d.]+-bookworm-slim(@\S+) AS run/,
-					'FROM node:24-bookworm-slim$1 AS run'
+					'FROM node:26-bookworm-slim$1 AS run'
 				),
 			},
-			'FROM node:24-bookworm-slim : attendu node:',
+			'FROM node:26-bookworm-slim : attendu node:',
 		],
 		[
 			'an image without its digest',
@@ -303,7 +303,7 @@ const brokenCi = (from: string | RegExp, to: string): Workflow => readWorkflow(C
 
 const required = (JSON.parse(read('ci/required-checks.json')) as { checks: RequiredCheck[] }).checks
 
-const CHECKOUT = 'uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0'
+const CHECKOUT = 'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
 /** An expression of GitHub Actions, `\${{ … }}`, written so that it is not read as a template of this file. */
 const expression = (inner: string): string => `\${{ ${inner} }}`
 /** A full commit that pins nothing real: forty times the same digit. */
@@ -543,7 +543,7 @@ describe('C04: the workflows install the Node of .nvmrc and the bun of package.j
 		[
 			'a Node version written in the workflow',
 			'node-version-file: .nvmrc',
-			'node-version: 24',
+			'node-version: 26',
 			'node-version-file: .nvmrc',
 		],
 		[
@@ -563,9 +563,9 @@ describe('every action is pinned by its commit', () => {
 	})
 
 	test.each([
-		['a tag', 'uses: actions/checkout@v6 # v6.1.0', 'n’est pas figée par un commit complet'],
+		['a tag', 'uses: actions/checkout@v7 # v7.0.1', 'n’est pas figée par un commit complet'],
 		['a branch', 'uses: actions/checkout@main', 'n’est pas figée par un commit complet'],
-		['a short commit', 'uses: actions/checkout@d23441a # v6.1.0', 'n’est pas figée par un commit complet'],
+		['a short commit', 'uses: actions/checkout@3d3c42e # v7.0.1', 'n’est pas figée par un commit complet'],
 		['a commit without its version', `uses: actions/checkout@${A_COMMIT}`, 'doit finir par sa version en commentaire'],
 		['a container image as an action', 'uses: docker://alpine:3.22', 'n’est pas figée par un commit complet'],
 	])('red on %s', (_fault, uses, expected) => {
@@ -967,7 +967,7 @@ describe('the time limits of the CI: no run lasts 15 minutes', () => {
 
 describe('the CI runs the integration tests and the end-to-end tests on the test bench, in shards', () => {
 	const SETUP_NODE_OF_E2E =
-		'      # Playwright runs under Node, not bun.\n      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0\n        with:\n          node-version-file: .nvmrc\n          package-manager-cache: false\n'
+		'      # Playwright runs under Node, not bun.\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n          package-manager-cache: false\n'
 	const BENCH_OF_INTEGRATION =
 		'      - name: Start the test bench\n        run: bun run bench:up\n      - name: Integration tests\n'
 	const SHARD = expression('matrix.shard')
@@ -1062,9 +1062,9 @@ describe('the CI runs the integration tests and the end-to-end tests on the test
 		],
 		[
 			'end-to-end tests without their browser',
-			'      - name: Browser of Playwright\n        run: bunx playwright install chromium\n',
+			'      - name: Browser of Playwright\n        run: bunx --bun playwright install chromium\n',
 			'',
-			'job e2e : il doit lancer « bunx playwright install chromium »',
+			'job e2e : il doit lancer « bunx --bun playwright install chromium »',
 		],
 		[
 			'end-to-end tests without Node',
