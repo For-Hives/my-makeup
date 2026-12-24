@@ -96,4 +96,6 @@ Le fichier qui les charge en premier dépend de l'ordre du lancement : la panne 
 
 ## Dépendance
 
-jsdom 30.1.2 est la seule dépendance ajoutée, en développement seulement. Elle demande undici 8, alors que le dépôt force undici 7.29.1 pour Payload. Le banc n'en souffre pas : sous bun, `undici` est le module intégré de bun, pas ce paquet, et le réseau de la fenêtre est coupé. Sous Node, avec undici 7.29.1, `XMLHttpRequest` de jsdom ne répond pas : jsdom ne se lance que par `bun test`.
+jsdom 31.0.1 est la seule dépendance ajoutée, en développement seulement. Elle demande undici 8, alors que le dépôt force undici 7.30.1 pour Payload. Le banc n'en souffre pas : sous bun, `undici` est le module intégré de bun, pas ce paquet, et le réseau de la fenêtre est coupé. Sous Node, avec undici 7, `XMLHttpRequest` de jsdom ne répond pas : jsdom ne se lance que par `bun test`.
+
+jsdom reste en 31.0 (`renovate.json`) : depuis la 31.1, il appelle `interceptors.decompress` d'undici, que le module intégré de bun n'a pas (vérifié le 24/12/2026 sous bun 1.3.14 et 1.4.5), et aucun test ne se charge.

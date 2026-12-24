@@ -107,6 +107,11 @@
 			"allowedVersions": "<7"
 		},
 		{
+			"description": "jsdom reste en 31.0 : depuis la 31.1, il appelle « interceptors.decompress » d'undici, absent du module undici intégré à bun (vérifié sous bun 1.3.14 et 1.4.5), et aucun test ne se charge. À retirer quand bun l'aura.",
+			"matchPackageNames": ["jsdom"],
+			"allowedVersions": "<31.1"
+		},
+		{
 			"description": "Les versions forcées sous Payload (overrides) sortent de la plage qu'il déclare : jamais fusionnées seules.",
 			"matchDepTypes": ["overrides"],
 			"automerge": false,
