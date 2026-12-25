@@ -180,7 +180,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 		expect(rules(config).length).toBeGreaterThan(10)
 	})
 
-	describe('the settings: 1 day of wait, pinned versions, a quiet schedule', () => {
+	describe('the settings: 1 day of wait, pinned versions, every day', () => {
 		test('they are the frozen ones', () => {
 			expect(settingsProblems(config)).toEqual([])
 		})
@@ -236,18 +236,18 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				'« extends » doit valoir',
 			],
 			[
-				'updates at any time of the week',
+				'updates kept for monday morning',
 				(copy: RenovateConfig) => {
-					copy.schedule = ['at any time']
+					copy.schedule = ['before 7am on monday']
 				},
-				'« schedule » doit valoir ["before 7am on monday"]',
+				'« schedule » doit valoir ["at any time"]',
 			],
 			[
 				'more pull requests at once',
 				(copy: RenovateConfig) => {
-					copy.prConcurrentLimit = 10
+					copy.prConcurrentLimit = 20
 				},
-				'« prConcurrentLimit » doit valoir 6, pas 10',
+				'« prConcurrentLimit » doit valoir 12, pas 20',
 			],
 			[
 				'everything merged alone',
