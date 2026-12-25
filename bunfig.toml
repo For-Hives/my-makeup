@@ -17,6 +17,18 @@ minimumReleaseAgeExcludes = [
 	"@next/swc-linux-x64-musl",
 	"@next/swc-win32-arm64-msvc",
 	"@next/swc-win32-x64-msvc",
+	"@next/safe-image-optimization",
+	"@next/safe-image-optimization-darwin-arm64",
+	"@next/safe-image-optimization-darwin-x64",
+	"@next/safe-image-optimization-freebsd-wasm",
+	"@next/safe-image-optimization-linux-arm64-gnu",
+	"@next/safe-image-optimization-linux-arm64-musl",
+	"@next/safe-image-optimization-linux-riscv64-gnu",
+	"@next/safe-image-optimization-linux-x64-gnu",
+	"@next/safe-image-optimization-linux-x64-musl",
+	"@next/safe-image-optimization-webcontainers-wasm",
+	"@next/safe-image-optimization-win32-arm64-msvc",
+	"@next/safe-image-optimization-win32-x64-msvc",
 ]
 
 # Every `bun test` loads four files before any test file, in this order (bun reads this file from
