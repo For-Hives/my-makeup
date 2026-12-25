@@ -179,7 +179,8 @@ function gitIn(cwd: string, env: Record<string, string | undefined>, token?: str
 					: {}),
 			},
 		})
-		return { code: ran.exitCode, out: ran.stdout.toString().trim(), err: ran.stderr.toString().trim() }
+		// `null`: a signal ended git. It is a failure, never a success.
+		return { code: ran.exitCode ?? 1, out: ran.stdout.toString().trim(), err: ran.stderr.toString().trim() }
 	}
 }
 

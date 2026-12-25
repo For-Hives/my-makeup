@@ -296,7 +296,7 @@ Tests : `tests/unit/dashboard-progress.test.tsx` (U01, U02, U04 à U08), `tests/
 
 ## Démarrer en local
 
-Il faut [bun](https://bun.sh) 1.3.14, Node 26 (`.nvmrc`), Docker avec Compose et `openssl`.
+Il faut [bun](https://bun.sh) 1.5.0, Node 26 (`.nvmrc`), Docker avec Compose et `openssl`.
 
 ### 1. Installer
 

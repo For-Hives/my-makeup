@@ -26,7 +26,7 @@ const FALSE_E2E = fault('tests/e2e/canary.spec.ts')
 let folder = ''
 
 /** Runs a script of node_modules, or bun itself, in the temporary folder. Playwright needs Node instead. */
-function run(args: string[], runtime = process.execPath): { code: number; output: string } {
+function run(args: string[], runtime = process.execPath): { code: number | null; output: string } {
 	const ran = Bun.spawnSync([runtime, ...args], { cwd: folder, env: { PATH: process.env.PATH ?? '' } })
 	return { code: ran.exitCode, output: ran.stdout.toString() + ran.stderr.toString() }
 }

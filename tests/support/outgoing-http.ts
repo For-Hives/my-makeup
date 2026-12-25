@@ -17,10 +17,11 @@
  *  1. The simulation. MSW answers the global `fetch` in place of the declared service. Without
  *     a declaration, the request is refused on the spot: `fetch` rejects with `RequeteNonSimulee`.
  *  2. The net. Under bun, MSW sees the global `fetch` and nothing else: `Bun.fetch`, `undici`,
- *     `node:http` and `node:https` end in bun's native client, out of its reach. That client
- *     obeys the proxy variables, so they point at a server of this process that reads where the
- *     request was going, notes it and hangs up. A request MSW lets through to an outside host
- *     (`passthrough()`, `bypass()`) ends there too.
+ *     `node:http` and `node:https` are out of its reach. They obey the proxy variables, so these
+ *     point at a server of this process that reads where the request was going, notes it and
+ *     hangs up. A request MSW lets through to an outside host (`passthrough()`, `bypass()`) ends
+ *     there too. An agent of `node:http` made by the code under test reads no proxy variable: its
+ *     connection to an outside host is refused when it opens (`refuseOwnAgents`).
  *
  * The bench itself is not intercepted: a request to a host of `HOTES_DU_BANC` (this machine, the
  * services of the test stack) reaches the real service, through both layers.
@@ -31,6 +32,8 @@
  * the environment does not get them. A child `bun test` starts its own bench.
  */
 
+import nodeHttp from 'node:http'
+import nodeHttps from 'node:https'
 import { type AddressInfo, createServer } from 'node:net'
 import { FetchInterceptor } from '@mswjs/interceptors/fetch/web'
 import { WebSocketInterceptor } from '@mswjs/interceptors/WebSocket'
@@ -143,7 +146,7 @@ export function requireNoRefusal(moment: string): void {
 	if (refusal.length > 0) throw new UnmockedRequest(refusal, moment)
 }
 
-/** The variables bun's native client reads before it opens a connection, under both spellings. */
+/** The variables a client reads before it opens a connection, under both spellings. */
 const PROXY_VARIABLES = ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'] as const
 const VARIABLES_WITHOUT_PROXY = ['NO_PROXY', 'no_proxy'] as const
 
@@ -173,6 +176,29 @@ function openNet(): Promise<number> {
 			resolve((net.address() as AddressInfo).port)
 		})
 	})
+}
+
+/**
+ * An agent made by the code under test (`new Agent()`, as the AWS SDK does) knows nothing of the proxy of the process.
+ * Its connection to an outside host is noted and refused here, before it opens. The default agents pass: they open
+ * theirs to the net, in the place of the host they are asked for.
+ */
+function refuseOwnAgents(): void {
+	for (const [protocol, module] of [
+		['http', nodeHttp],
+		['https', nodeHttps],
+	] as const) {
+		const { prototype } = module.Agent
+		const open = prototype.createConnection
+		prototype.createConnection = function (this: nodeHttp.Agent, ...[options, callback]: Parameters<typeof open>) {
+			const usual = this === module.globalAgent
+			if (usual || isBenchHost(options.host ?? 'localhost')) return open.call(this, options, callback)
+			const refusal = lineRefusal(`CONNECT ${options.host}:${options.port} HTTP/1.1`)
+			refusal.adresse = refusal.adresse.replace(/^https/, protocol)
+			refusalNotes.push(refusal)
+			throw new UnmockedRequest([refusal])
+		}
+	}
 }
 
 /** What MSW found no declaration for: a request, or a WebSocket being opened, which starts as a GET. */
@@ -214,6 +240,10 @@ async function start(): Promise<void> {
 	for (const name of PROXY_VARIABLES) process.env[name] = net
 	// Both spellings of the IPv6 loopback: the variable is matched against the host as written in the address.
 	for (const name of VARIABLES_WITHOUT_PROXY) process.env[name] = [...BENCH_HOSTS, '[::1]'].join(',')
+
+	// Since bun 1.4, `node:http` and `node:https` no longer go through bun's native client, and read the proxy here only.
+	nodeHttp.setGlobalProxyFromEnv()
+	refuseOwnAgents()
 
 	await network.enable()
 	// MSW copies each response for an event that nobody listens to here, and bun 1.3.14 then gives the

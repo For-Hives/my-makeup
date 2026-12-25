@@ -367,7 +367,7 @@ describe('C01: no step and no job is allowed to fail', () => {
 	describe('a failure in a pipe', () => {
 		const DEFAULT_SHELL = 'defaults:\n  run:\n    shell: bash\n'
 		/** `false | cat`, run by bash with the given options: the exit code GitHub would read. */
-		const piped = (...options: string[]): number =>
+		const piped = (...options: string[]): number | null =>
 			Bun.spawnSync(['bash', '--noprofile', '--norc', ...options, '-c', 'false | cat'], {
 				env: { PATH: process.env.PATH ?? '' },
 			}).exitCode
@@ -784,7 +784,7 @@ describe('the CI runs on every pull request and every push on v3, without any pa
 
 describe('ci-ok is red when a job failed, was cancelled or was skipped', () => {
 	/** The very script of the ci-ok job, run by bash as GitHub runs it, with the given results. */
-	function verdict(results: string): { code: number; output: string } {
+	function verdict(results: string): { code: number | null; output: string } {
 		const script = ci.jobs[AGGREGATOR]?.steps?.[0]?.run
 		if (script === undefined) throw new Error('the ci-ok job has no script')
 		// The command line of « shell: bash », the default of the workflow.
