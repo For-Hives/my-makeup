@@ -112,6 +112,11 @@
 			"allowedVersions": "<31.1"
 		},
 		{
+			"description": "Le shader reste en 0.0.81 : depuis la 0.0.82, le démontage détruit le contexte WebGL et la page ne répond plus pendant plusieurs secondes sur un poste sans carte graphique (docs/appel-a-l-action.md). À retirer quand la bibliothèque aura corrigé.",
+			"matchPackageNames": ["@paper-design/shaders-react"],
+			"allowedVersions": "<0.0.82"
+		},
+		{
 			"description": "Les versions forcées sous Payload (overrides) sortent de la plage qu'il déclare : jamais fusionnées seules.",
 			"matchDepTypes": ["overrides"],
 			"automerge": false,
