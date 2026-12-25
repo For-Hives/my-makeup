@@ -61,7 +61,7 @@
 		"perf:pool-load": "bun --no-env-file scripts/perf/pool-load.ts"
 	},
 	"dependencies": {
-		"@aws-sdk/client-s3": "3.1147.0",
+		"@aws-sdk/client-s3": "3.1197.0",
 		"@hookform/resolvers": "7.0.27",
 		"@paper-design/shaders-react": "0.0.84",
 		"@payloadcms/db-postgres": "3.97.0",
