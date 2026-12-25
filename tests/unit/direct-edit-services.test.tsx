@@ -107,7 +107,7 @@ describe('ajouter une prestation', () => {
 		await window_.saisir(window_.champ('Prix'), 'sur devis')
 		await window_.cliquer(window_.bouton('Enregistrer cette prestation'))
 		await window_.attendre(() => bench.calls.saveServices?.length || null)
-		expect((bench.calls.saveServices?.[0] as Sent).lignes[1]?.valeurs.price).toBe('sur devis')
+		expect((bench.calls.saveServices![0] as Sent).lignes[1]?.valeurs.price).toBe('sur devis')
 	})
 
 	test('le nom manquant est dit sous le champ, rien n’est envoyé', async () => {
@@ -145,7 +145,7 @@ describe('ajouter une prestation', () => {
 		expect(rows()).toHaveLength(2)
 		await window_.cliquer(window_.bouton('Enregistrer'))
 		await window_.attendre(() => bench.calls.saveServices?.length === 2 || null)
-		expect((bench.calls.saveServices?.[1] as Sent).lignes).toHaveLength(2)
+		expect((bench.calls.saveServices![1] as Sent).lignes).toHaveLength(2)
 	})
 })
 

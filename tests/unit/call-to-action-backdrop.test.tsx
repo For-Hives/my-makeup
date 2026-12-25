@@ -15,6 +15,9 @@ import { openWindow } from '../support/dom-react'
 
 const SRC = join(import.meta.dir, '../../src')
 
+/** In the place of CtaShader, which needs WebGL. */
+const FakeShader = () => <canvas data-testid="shader" />
+
 function files(folder: string): string[] {
 	return readdirSync(folder, { withFileTypes: true }).flatMap(entry =>
 		entry.isDirectory() ? files(join(folder, entry.name)) : /\.tsx?$/.test(entry.name) ? [join(folder, entry.name)] : []
@@ -86,7 +89,7 @@ describe('1067 : le composant du fond', () => {
 		}
 		;(w.HTMLCanvasElement as { prototype: { getContext: unknown } }).prototype.getContext = () => ({})
 		mock.module('@/components/blocks/CtaShader', () => ({
-			CtaShader: () => <canvas data-testid="shader" />,
+			CtaShader: FakeShader,
 		}))
 	}
 

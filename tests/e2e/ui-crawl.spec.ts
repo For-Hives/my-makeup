@@ -120,7 +120,7 @@ test.describe('Crawl des interfaces (177)', () => {
 	// an image whose headers came in between its two looks for a broken one, and let the others go. The crawl now follows
 	// the images on the network and reads the page when none is left. The pages here are planted, so that nothing depends on
 	// the load of the machine running the test.
-	const LAZY_IMAGE_PAGE = (source: string) =>
+	const lazyImagePage = (source: string) =>
 		`<!doctype html><html lang="fr"><head><title>Image lente</title></head><body>${FIXTURE_NAV}<h1>Une image lente</h1><div style="height:3000px">espace</div><img src="${source}" loading="lazy" alt="lente" width="40" height="40"></body></html>`
 	// A 1 × 1 PNG.
 	const PIXEL = Buffer.from(
@@ -131,7 +131,7 @@ test.describe('Crawl des interfaces (177)', () => {
 	test('une image différée qui répond lentement n’est pas une image cassée', { tag: '@mobile' }, async ({ page }) => {
 		test.setTimeout(60_000)
 		await page.route('**/page-image-lente', route =>
-			route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: LAZY_IMAGE_PAGE('/image-lente.png') })
+			route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: lazyImagePage('/image-lente.png') })
 		)
 		await page.route('**/image-lente.png', route =>
 			answerLate(route, 3_000, { status: 200, contentType: 'image/png', body: PIXEL })
@@ -171,7 +171,7 @@ test.describe('Crawl des interfaces (177)', () => {
 			route.fulfill({
 				status: 200,
 				contentType: 'text/html; charset=utf-8',
-				body: LAZY_IMAGE_PAGE('/image-muette.png'),
+				body: lazyImagePage('/image-muette.png'),
 			})
 		)
 		await page.route('**/image-muette.png', () => {
@@ -181,7 +181,7 @@ test.describe('Crawl des interfaces (177)', () => {
 		expect(silent.brokenImages).toEqual(['/image-muette.png (sans réponse)'])
 
 		await page.route('**/page-image-morte', route =>
-			route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: LAZY_IMAGE_PAGE('/image-morte.png') })
+			route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: lazyImagePage('/image-morte.png') })
 		)
 		await page.route('**/image-morte.png', route =>
 			route.fulfill({ status: 200, contentType: 'image/png', body: 'pas une image' })

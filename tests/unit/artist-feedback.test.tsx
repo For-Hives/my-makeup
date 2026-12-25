@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { act, useState } from 'react'
+import { act, type ReactNode, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FeedbackAccountCard, FeedbackInvite } from '@/components/dashboard/FeedbackCards'
 import { type FeedbackAction, FeedbackForm } from '@/components/dashboard/FeedbackForm'
@@ -25,6 +25,16 @@ import { pageText } from '../support/page-text'
 
 const values = (form: Record<string, unknown>) => readFeedbackValues({ get: name => form[name] })
 const NOON = '2026-12-22T11:00:00.000Z'
+
+/** The page of the form: it hands over what draws it again under another signature. */
+function Page(props: {
+	draw: (quotedAs: string) => ReactNode
+	onDraw: (setQuotedAs: (quotedAs: string) => void) => void
+}) {
+	const [quotedAs, setQuotedAs] = useState('Léa, Annecy')
+	props.onDraw(setQuotedAs)
+	return props.draw(quotedAs)
+}
 
 describe('ce qu’elle envoie', () => {
 	test('sans nature et sans texte, chaque champ dit ce qui manque', () => {
@@ -220,15 +230,18 @@ describe('le formulaire et l’accord, dans une fenêtre', () => {
 	test('la signature affichée part avec la case, et une case cochée ne passe jamais sous une autre signature', async () => {
 		const sent: unknown[] = []
 		let show: (quotedAs: string) => void = () => undefined
-		function Page() {
-			const [quotedAs, setQuotedAs] = useState('Léa, Annecy')
-			show = setQuotedAs
-			return form(async (_previous, data) => {
-				sent.push([data.get('signature'), data.get('consent')])
-				return { values: readFeedbackValues(data), failure: FEEDBACK_MESSAGES.notSaved }
-			}, quotedAs)
+		const send: FeedbackAction = async (_previous, data) => {
+			sent.push([data.get('signature'), data.get('consent')])
+			return { values: readFeedbackValues(data), failure: FEEDBACK_MESSAGES.notSaved }
 		}
-		const zone = await dom.monter(<Page />)
+		const zone = await dom.monter(
+			<Page
+				draw={quotedAs => form(send, quotedAs)}
+				onDraw={setQuotedAs => {
+					show = setQuotedAs
+				}}
+			/>
+		)
 		await dom.cliquer(radio(zone, 'testimonial'))
 		await dom.cliquer(box(zone) as HTMLInputElement)
 		await dom.cliquer(dom.bouton('Envoyer'))
