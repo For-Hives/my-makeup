@@ -110,8 +110,7 @@ export function nameRefusal(nom: string, sorte: BulletsKind): string | null {
 }
 
 export type AddNames =
-	| { ok: true; noms: string[]; reste: string }
-	| { ok: false; noms: string[]; reste: string; message: string }
+	{ ok: true; noms: string[]; reste: string } | { ok: false; noms: string[]; reste: string; message: string }
 
 /**
  * What a text typed in the field gives. Every name before a « ; » is added, in order; what follows

@@ -164,14 +164,12 @@ describe('the schema is pushed only into a database of this machine', () => {
 		expect(parseServerEnv({ ...valid, DATABASE_URI: uri }).localDatabase).toBe(false)
 	})
 
-	test.each([
-		'',
-		'base locale',
-		'postgres:///mymakeup_test',
-		'/var/run/postgresql mymakeup_test',
-	])('unreadable, so not local: « %s »', uri => {
-		expect(isLocalDatabase(uri)).toBe(false)
-	})
+	test.each(['', 'base locale', 'postgres:///mymakeup_test', '/var/run/postgresql mymakeup_test'])(
+		'unreadable, so not local: « %s »',
+		uri => {
+			expect(isLocalDatabase(uri)).toBe(false)
+		}
+	)
 
 	test('PAYLOAD_DROP_DATABASE, which empties the database: refused unless the database is local', () => {
 		const error = refusal({ ...valid, DATABASE_URI: REMOTE_URI, PAYLOAD_DROP_DATABASE: 'true' })
@@ -669,15 +667,12 @@ describe('the mails leave through the relay the environment names, or not at all
 		expect(parseServerEnv({ ...relay, EMAIL_FROM: from }).mail).toMatchObject({ fromAddress, fromName })
 	})
 
-	test.each([
-		'mailpit',
-		'relais.exemple.test',
-		'RELAIS.exemple.test',
-		'::1',
-		'2001:db8::25',
-	])('SMTP_HOST accepted: %s', host => {
-		expect(parseServerEnv({ ...relay, SMTP_HOST: host }).mail?.host).toBe(host)
-	})
+	test.each(['mailpit', 'relais.exemple.test', 'RELAIS.exemple.test', '::1', '2001:db8::25'])(
+		'SMTP_HOST accepted: %s',
+		host => {
+			expect(parseServerEnv({ ...relay, SMTP_HOST: host }).mail?.host).toBe(host)
+		}
+	)
 
 	test('SMTP_HOST set alone: the port and the sender are asked for, in one message', () => {
 		const error = refusal({ ...valid, SMTP_HOST: '127.0.0.1' })
@@ -705,20 +700,15 @@ describe('the mails leave through the relay the environment names, or not at all
 		expect(error.message).toContain('- SMTP_HOST : illisible. Attendu : un nom d’hôte seul, sans protocole ni port.')
 	})
 
-	test.each([
-		'0',
-		'65536',
-		'100000',
-		'25a',
-		'-1',
-		'1.5',
-		'smtp',
-	])('SMTP_PORT « %s »: refused as « illisible »', port => {
-		const error = refusal({ ...relay, SMTP_PORT: port })
+	test.each(['0', '65536', '100000', '25a', '-1', '1.5', 'smtp'])(
+		'SMTP_PORT « %s »: refused as « illisible »',
+		port => {
+			const error = refusal({ ...relay, SMTP_PORT: port })
 
-		expect(error.variables).toEqual(['SMTP_PORT'])
-		expect(error.message).toContain('- SMTP_PORT : illisible. Attendu : un numéro de port, de 1 à 65535.')
-	})
+			expect(error.variables).toEqual(['SMTP_PORT'])
+			expect(error.message).toContain('- SMTP_PORT : illisible. Attendu : un numéro de port, de 1 à 65535.')
+		}
+	)
 
 	test('SMTP_PORT at both ends of the range is accepted', () => {
 		expect(parseServerEnv({ ...relay, SMTP_PORT: '1' }).mail?.port).toBe(1)

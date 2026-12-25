@@ -128,8 +128,7 @@ export function createPacer(gapMs: number, clock: Clock = REAL_CLOCK) {
 
 /** What the route does with one request: let it through (with the headers to add), or answer it empty. */
 export type Decision =
-	| { action: 'continue'; headers: Record<string, string> }
-	| { action: 'answer'; blocked: string | null }
+	{ action: 'continue'; headers: Record<string, string> } | { action: 'answer'; blocked: string | null }
 
 /**
  * The only other origin a page may read from, by name (no wildcard, no other host): the Cloudflare Turnstile widget

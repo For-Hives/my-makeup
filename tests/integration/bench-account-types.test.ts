@@ -143,47 +143,48 @@ describe('La fabrique crée chaque type de compte du site', () => {
 		expect((await payload.count({ collection: 'pros' })).totalDocs).toBe(0)
 	})
 
-	test.each(
-		TYPES
-	)('« %s » : sa session ouvre son compte, ou il n’en a pas et aucun mot de passe connu ne l’ouvre', async type => {
-		const expected = EXPECTED[type]
-		// The password this test knows: the factory gives it to every account that logs in by password.
-		const known = `connu-${crypto.randomUUID()}`
+	test.each(TYPES)(
+		'« %s » : sa session ouvre son compte, ou il n’en a pas et aucun mot de passe connu ne l’ouvre',
+		async type => {
+			const expected = EXPECTED[type]
+			// The password this test knows: the factory gives it to every account that logs in by password.
+			const known = `connu-${crypto.randomUUID()}`
 
-		const account = await createAccount(type, { motDePasse: () => known })
-		const line = await lineOf(account)
+			const account = await createAccount(type, { motDePasse: () => known })
+			const line = await lineOf(account)
 
-		expect(account.collection).toBe(expected.collection)
-		expect(account.email).toMatch(new RegExp(`^${type}-[0-9a-f-]{36}@example\\.test$`))
-		if (expected.acces === 'aucun') {
-			expect(account.session).toBeNull()
-			expect(line.sessions ?? []).toEqual([])
-		} else {
-			// A real session: the route « mon compte » of the application answers with this account.
-			const { statut: status, corps } = await callRest('GET', `/api/${expected.collection}/me`, {
-				enTetes: account.session?.enTetes ?? {},
-			})
-			expect({ statut: status, user: MyAccount.parse(corps).user }).toEqual({
-				statut: 200,
-				user: { id: Number(account.id), email: account.email },
-			})
-			expect(line.sessions?.length).toBe(1)
+			expect(account.collection).toBe(expected.collection)
+			expect(account.email).toMatch(new RegExp(`^${type}-[0-9a-f-]{36}@example\\.test$`))
+			if (expected.acces === 'aucun') {
+				expect(account.session).toBeNull()
+				expect(line.sessions ?? []).toEqual([])
+			} else {
+				// A real session: the route « mon compte » of the application answers with this account.
+				const { statut: status, corps } = await callRest('GET', `/api/${expected.collection}/me`, {
+					enTetes: account.session?.enTetes ?? {},
+				})
+				expect({ statut: status, user: MyAccount.parse(corps).user }).toEqual({
+					statut: 200,
+					user: { id: Number(account.id), email: account.email },
+				})
+				expect(line.sessions?.length).toBe(1)
+			}
+			// Every account has a password in Payload: the import gives one too, drawn at random.
+			expect(typeof line.hash === 'string' && typeof line.salt === 'string').toBe(true)
+
+			if (expected.pro) expect(await artistState(account)).toEqual(expected.pro)
+			if (expected.pro?.fournisseur) {
+				// No password anybody knows opens it through Payload: neither the one this test chose,
+				// nor the one of the old site, which only the site's legacy path reads (ticket 087).
+				expect(await signInRefusal(account, known)).toBeInstanceOf(AuthenticationError)
+				expect(await signInRefusal(account, FIXTURE_LEGACY_PASSWORD)).toBeInstanceOf(AuthenticationError)
+				expect(line.strapiId).toBeGreaterThanOrEqual(1_000_000)
+			} else expect(line.strapiId ?? null).toBeNull()
+			if (type === 'maquilleuse-non-verifiee')
+				// The right password, an address not confirmed: Payload says so, and opens nothing.
+				expect(await signInRefusal(account, known)).toBeInstanceOf(UnverifiedEmail)
 		}
-		// Every account has a password in Payload: the import gives one too, drawn at random.
-		expect(typeof line.hash === 'string' && typeof line.salt === 'string').toBe(true)
-
-		if (expected.pro) expect(await artistState(account)).toEqual(expected.pro)
-		if (expected.pro?.fournisseur) {
-			// No password anybody knows opens it through Payload: neither the one this test chose,
-			// nor the one of the old site, which only the site's legacy path reads (ticket 087).
-			expect(await signInRefusal(account, known)).toBeInstanceOf(AuthenticationError)
-			expect(await signInRefusal(account, FIXTURE_LEGACY_PASSWORD)).toBeInstanceOf(AuthenticationError)
-			expect(line.strapiId).toBeGreaterThanOrEqual(1_000_000)
-		} else expect(line.strapiId ?? null).toBeNull()
-		if (type === 'maquilleuse-non-verifiee')
-			// The right password, an address not confirmed: Payload says so, and opens nothing.
-			expect(await signInRefusal(account, known)).toBeInstanceOf(UnverifiedEmail)
-	})
+	)
 
 	test('le hash hérité vient du mot de passe fictif de fixture ; pgcrypto ne reste pas dans la base', async () => {
 		const [locale, google, withoutHash] = await Promise.all([

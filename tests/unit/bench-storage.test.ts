@@ -235,13 +235,16 @@ describe('Ce que le stockage répond', () => {
 		['lire un objet', (stockage: ObjectStorage) => readObject('objet.txt', { stockage })],
 		['supprimer un objet', (stockage: ObjectStorage) => deleteObject('objet.txt', { stockage })],
 		['lister les objets', (stockage: ObjectStorage) => listObjects('', { stockage })],
-	])('une panne à la demande « %s » : l’erreur dit quel service, de quel banc, à quelle demande', async (demande, essai) => {
-		const error = await failure(essai(fakeStorage(() => new Response('panne', { status: 500 }))))
+	])(
+		'une panne à la demande « %s » : l’erreur dit quel service, de quel banc, à quelle demande',
+		async (demande, essai) => {
+			const error = await failure(essai(fakeStorage(() => new Response('panne', { status: 500 }))))
 
-		expect((error as Error).message).toBe(
-			`Le stockage d’objets du banc « faux-banc » a répondu 500 à la demande « ${demande} ».`
-		)
-	})
+			expect((error as Error).message).toBe(
+				`Le stockage d’objets du banc « faux-banc » a répondu 500 à la demande « ${demande} ».`
+			)
+		}
+	)
 
 	test('une liste dont une ligne n’a pas de clé ou pas de taille est illisible', async () => {
 		for (const line of ['<Contents><Size>3</Size></Contents>', '<Contents><Key>a.txt</Key></Contents>']) {

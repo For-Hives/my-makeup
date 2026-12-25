@@ -230,11 +230,11 @@ jobs:
           bun-version-file: package.json
       - name: Install
         run: bun install --frozen-lockfile
-      # A Chromium newer than the one of the repository's Playwright: with Chromium 147, Lighthouse 13.5.0 never gets
-      # the first paint of a page that has a Referrer-Policy header (docs/mesure/lighthouse.md, « Le navigateur »).
-      # scripts/perf/lighthouse.ts takes the newest Chromium of ~/.cache/ms-playwright.
+      # The Chromium of the repository's Playwright, as for e2e: scripts/perf/lighthouse.ts takes the newest one of
+      # ~/.cache/ms-playwright. Never as old as Chromium 147: with it, Lighthouse 13.5.0 never gets the first paint of a
+      # page that has a Referrer-Policy header (docs/mesure/lighthouse.md, « Le navigateur »).
       - name: Browser for Lighthouse
-        run: npx --yes playwright@1.64.1 install chromium
+        run: bunx --bun playwright install chromium
       - name: Start the application on the bench
         run: |
           bun run bench:full > bench-full.log 2>&1 &

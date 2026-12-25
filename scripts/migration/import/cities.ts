@@ -349,8 +349,7 @@ export interface CaseToReview {
  * none), or countries with a town (the rules of the collection apply, `readDecisions` checks them).
  */
 export type CityDecision =
-	| { profile: number; inseeCode: string | null }
-	| { profile: number; countries: string[]; town: string | null }
+	{ profile: number; inseeCode: string | null } | { profile: number; countries: string[]; town: string | null }
 
 /** What the communes and zones of a run give, in numbers and identifiers. */
 export interface CitiesSummary {

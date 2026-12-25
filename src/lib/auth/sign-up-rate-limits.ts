@@ -59,8 +59,7 @@ export const MAILBOX_RATE_LIMITS: MailboxRateLimits = {
 }
 
 export type MailboxDecision =
-	| { autorise: true }
-	| { autorise: false; raison: 'minute' | 'jour'; reessayerDansS: number }
+	{ autorise: true } | { autorise: false; raison: 'minute' | 'jour'; reessayerDansS: number }
 
 /**
  * Takes a place for this mailbox in both brakes, or says which one refuses. A place taken in the

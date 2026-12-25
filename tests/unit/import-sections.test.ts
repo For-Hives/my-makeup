@@ -431,7 +431,7 @@ describe('une ligne hors d’une borne de la v3 est laissée de côté et listé
 			{ profile: 1, liste: 'prestations', rang: 1 },
 		])
 		expect(expected[0]?.values.experiences).toEqual([])
-		expect((expected[0]?.values.serviceOffers as unknown[]).length).toBe(1)
+		expect((expected[0]!.values.serviceOffers as unknown[]).length).toBe(1)
 		expect(priceValue.prices).toBe(1)
 		expect(priceValue.lostPricedOffers).toEqual([])
 	})

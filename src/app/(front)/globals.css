@@ -159,28 +159,28 @@
  */
 @layer base {
 	:where(
-			a[href],
-			area[href],
-			button,
-			summary,
-			select,
-			[role="button"],
-			[role="link"],
-			[role="tab"],
-			[role="menuitem"],
-			[role="switch"],
-			[role="option"],
-			[role="checkbox"],
-			[role="radio"],
-			input[type="checkbox"],
-			input[type="radio"],
-			input[type="file"],
-			input[type="submit"],
-			input[type="button"],
-			input[type="reset"],
-			input[type="image"],
-			label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
-		),
+		a[href],
+		area[href],
+		button,
+		summary,
+		select,
+		[role="button"],
+		[role="link"],
+		[role="tab"],
+		[role="menuitem"],
+		[role="switch"],
+		[role="option"],
+		[role="checkbox"],
+		[role="radio"],
+		input[type="checkbox"],
+		input[type="radio"],
+		input[type="file"],
+		input[type="submit"],
+		input[type="button"],
+		input[type="reset"],
+		input[type="image"],
+		label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
+	),
 	::file-selector-button {
 		cursor: pointer;
 	}
@@ -194,18 +194,18 @@
 	 * second ring over their `focus:ring` would double it.
 	 */
 	:where(
-			a[href],
-			area[href],
-			button,
-			summary,
-			select,
-			input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"], [type="reset"]),
-			[role="button"],
-			[role="link"],
-			[role="tab"],
-			[role="switch"],
-			[tabindex]
-		):focus-visible {
+		a[href],
+		area[href],
+		button,
+		summary,
+		select,
+		input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"], [type="reset"]),
+		[role="button"],
+		[role="link"],
+		[role="tab"],
+		[role="switch"],
+		[tabindex]
+	):focus-visible {
 		outline: 2px solid var(--color-indigo-700);
 		outline-offset: 2px;
 	}
@@ -224,13 +224,13 @@
 		 * its own ring, and a tint over a photo would dim it.
 		 */
 		:where(
-				button,
-				summary,
-				[role="button"],
-				[role="tab"],
-				[role="switch"],
-				label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
-			):not(:disabled, [aria-disabled="true"], .inset-0):hover {
+			button,
+			summary,
+			[role="button"],
+			[role="tab"],
+			[role="switch"],
+			label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
+		):not(:disabled, [aria-disabled="true"], .inset-0):hover {
 			background-color: color-mix(in srgb, currentColor 8%, transparent);
 			filter: brightness(0.92);
 		}
@@ -243,18 +243,18 @@
 
 	/* Pressed: every control dims for as long as the button is down. */
 	:where(
-			a[href],
-			button,
-			summary,
-			select,
-			[role="button"],
-			[role="tab"],
-			[role="switch"],
-			input[type="checkbox"],
-			input[type="radio"],
-			input[type="file"],
-			label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
-		):not(:disabled, [aria-disabled="true"]):active {
+		a[href],
+		button,
+		summary,
+		select,
+		[role="button"],
+		[role="tab"],
+		[role="switch"],
+		input[type="checkbox"],
+		input[type="radio"],
+		input[type="file"],
+		label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
+	):not(:disabled, [aria-disabled="true"]):active {
 		opacity: 0.75;
 	}
 
@@ -393,15 +393,15 @@
 	/* Feedback: the controls of the affordance rules above ease their state instead of snapping to it (200 ms). */
 	@layer base {
 		:where(
-				a[href],
-				button,
-				summary,
-				select,
-				[role="button"],
-				[role="tab"],
-				[role="switch"],
-				label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
-			) {
+			a[href],
+			button,
+			summary,
+			select,
+			[role="button"],
+			[role="tab"],
+			[role="switch"],
+			label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
+		) {
 			transition-property:
 				background-color, border-color, color, fill, stroke, filter, opacity, box-shadow, transform,
 				text-decoration-color;
@@ -477,23 +477,23 @@
 
 		/* A button rises 2 px (it comes back when pressed). */
 		:where(
-				.btn-primary-large,
-				.btn-primary,
-				.btn-alt-primary,
-				.btn-primary-with-icon,
-				.btn-secondary-white,
-				.btn-secondary-white-bordered
-			):not(:disabled, [aria-disabled="true"]):hover {
+			.btn-primary-large,
+			.btn-primary,
+			.btn-alt-primary,
+			.btn-primary-with-icon,
+			.btn-secondary-white,
+			.btn-secondary-white-bordered
+		):not(:disabled, [aria-disabled="true"]):hover {
 			transform: translateY(-2px);
 		}
 		:where(
-				.btn-primary-large,
-				.btn-primary,
-				.btn-alt-primary,
-				.btn-primary-with-icon,
-				.btn-secondary-white,
-				.btn-secondary-white-bordered
-			):not(:disabled, [aria-disabled="true"]):active {
+			.btn-primary-large,
+			.btn-primary,
+			.btn-alt-primary,
+			.btn-primary-with-icon,
+			.btn-secondary-white,
+			.btn-secondary-white-bordered
+		):not(:disabled, [aria-disabled="true"]):active {
 			transform: none;
 		}
 

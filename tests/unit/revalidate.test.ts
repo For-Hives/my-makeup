@@ -175,7 +175,7 @@ describe('les crochets de Payload', () => {
  * `profils`: the same tag is carried by every cached read of the directory (src/services/public/cached.ts).
  */
 describe('le tableau d’audit : un changement, les pages rafraîchies', () => {
-	const PROFILE_PAGES = (slug: string) => ({
+	const profilePages = (slug: string) => ({
 		chemins: ['/', `/profil/${slug}`, '/search', '/site-map', '/sitemap.xml'],
 		etiquettes: [`profil:${slug}`, 'profils'],
 	})
@@ -222,8 +222,8 @@ describe('le tableau d’audit : un changement, les pages rafraîchies', () => {
 		['les prix'],
 	])('un profil publié, %s : sa page, la recherche, l’accueil, les plans, l’étiquette de la liste', async () => {
 		const refreshed = await write('profiles', profile('published'), profile('published'))
-		expect(refreshed.chemins.sort()).toEqual(PROFILE_PAGES('zoe-lefevre').chemins)
-		expect(refreshed.etiquettes.sort()).toEqual(PROFILE_PAGES('zoe-lefevre').etiquettes)
+		expect(refreshed.chemins.sort()).toEqual(profilePages('zoe-lefevre').chemins)
+		expect(refreshed.etiquettes.sort()).toEqual(profilePages('zoe-lefevre').etiquettes)
 	})
 
 	test.each([
@@ -233,8 +233,8 @@ describe('le tableau d’audit : un changement, les pages rafraîchies', () => {
 		['masqué → publié', 'hidden', 'published'],
 	])('le statut d’un profil, %s', async (_nom, from, to) => {
 		const refreshed = await write('profiles', profile(from), profile(to))
-		expect(refreshed.chemins.sort()).toEqual(PROFILE_PAGES('zoe-lefevre').chemins)
-		expect(refreshed.etiquettes.sort()).toEqual(PROFILE_PAGES('zoe-lefevre').etiquettes)
+		expect(refreshed.chemins.sort()).toEqual(profilePages('zoe-lefevre').chemins)
+		expect(refreshed.etiquettes.sort()).toEqual(profilePages('zoe-lefevre').etiquettes)
 	})
 
 	test('un profil qui reste masqué ou brouillon : rien', async () => {
@@ -251,28 +251,31 @@ describe('le tableau d’audit : un changement, les pages rafraîchies', () => {
 
 	test('un profil publié supprimé : sa page et les listes', async () => {
 		const refreshed = await write('profiles', profile('published'), null)
-		expect(refreshed.etiquettes.sort()).toEqual(PROFILE_PAGES('zoe-lefevre').etiquettes)
+		expect(refreshed.etiquettes.sort()).toEqual(profilePages('zoe-lefevre').etiquettes)
 	})
 
 	test.each([
 		['articles', 'un-article', '/blog/un-article', 'article:un-article', 'articles', '/blog'],
 		['talents', 'un-talent', '/talent/un-talent', 'talent:un-talent', 'talents', '/'],
-	] as const)('un %s : publication, dépublication, changement d’adresse', async (collection, slug, page, tag, list, listPage) => {
-		const row = (status: string, slug_: string = slug) => ({ id: 7, slug: slug_, _status: status })
-		for (const [from, to] of [
-			[null, row('published')],
-			[row('draft'), row('published')],
-			[row('published'), row('draft')],
-			[row('published'), row('published')],
-		] as const) {
-			const refreshed = await write(collection, from, to)
-			expect(refreshed.etiquettes.sort()).toEqual([tag, list].sort())
-			expect(refreshed.chemins).toEqual(expect.arrayContaining([page, listPage, '/sitemap.xml', '/site-map']))
+	] as const)(
+		'un %s : publication, dépublication, changement d’adresse',
+		async (collection, slug, page, tag, list, listPage) => {
+			const row = (status: string, slug_: string = slug) => ({ id: 7, slug: slug_, _status: status })
+			for (const [from, to] of [
+				[null, row('published')],
+				[row('draft'), row('published')],
+				[row('published'), row('draft')],
+				[row('published'), row('published')],
+			] as const) {
+				const refreshed = await write(collection, from, to)
+				expect(refreshed.etiquettes.sort()).toEqual([tag, list].sort())
+				expect(refreshed.chemins).toEqual(expect.arrayContaining([page, listPage, '/sitemap.xml', '/site-map']))
+			}
+			const renamed = await write(collection, row('published'), row('published', `${slug}-2`))
+			expect(renamed.etiquettes.sort()).toEqual([tag, `${tag}-2`, list].sort())
+			expect(targetsOf(await write(collection, row('draft'), row('draft')))).toEqual(NOTHING)
 		}
-		const renamed = await write(collection, row('published'), row('published', `${slug}-2`))
-		expect(renamed.etiquettes.sort()).toEqual([tag, `${tag}-2`, list].sort())
-		expect(targetsOf(await write(collection, row('draft'), row('draft')))).toEqual(NOTHING)
-	})
+	)
 })
 
 const targetsOf = ({ chemins, etiquettes }: { chemins: string[]; etiquettes: string[] }) => ({ chemins, etiquettes })

@@ -265,15 +265,12 @@ describe('le jeton d’identité', () => {
 		await expect(check(`${header}.${charge}.${signature}`)).rejects.toBeInstanceOf(RefusedToken)
 	})
 
-	test.each([
-		'',
-		'abc',
-		'a.b',
-		'a.b.c',
-		'a.b.c.d',
-	])('un texte qui n’est pas un jeton (« %s ») : refusé', async texte => {
-		await expect(check(texte)).rejects.toBeInstanceOf(RefusedToken)
-	})
+	test.each(['', 'abc', 'a.b', 'a.b.c', 'a.b.c.d'])(
+		'un texte qui n’est pas un jeton (« %s ») : refusé',
+		async texte => {
+			await expect(check(texte)).rejects.toBeInstanceOf(RefusedToken)
+		}
+	)
 })
 
 describe('l’échange du code', () => {

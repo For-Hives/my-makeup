@@ -232,7 +232,7 @@ describe('Le client ne lit et ne vide que le capteur du banc de son instance', (
 })
 
 describe('Capteur arrêté ou muet : une erreur lisible en moins de 5 secondes', () => {
-	const MESSAGE = (hote: string) =>
+	const silentBenchMessage = (hote: string) =>
 		`Le banc de test « banc-voisin » ne répond pas : capteur de mails (${hote}).\nDémarre-le d’abord : BENCH_INSTANCE=banc-voisin BENCH_OFFSET=20 bun run bench:up`
 
 	test('arrêté : la connexion est refusée, l’erreur nomme le service, son adresse et la commande', async () => {
@@ -245,7 +245,7 @@ describe('Capteur arrêté ou muet : une erreur lisible en moins de 5 secondes',
 		)
 
 		expect(error).toBeInstanceOf(RefusedBench)
-		expect((error as Error).message).toBe(MESSAGE(`127.0.0.1:${port}`))
+		expect((error as Error).message).toBe(silentBenchMessage(`127.0.0.1:${port}`))
 		// Not after the wait for a mail: the first look at the mailbox is what fails.
 		expect(durationMs).toBeLessThan(1000)
 	})
@@ -264,7 +264,7 @@ describe('Capteur arrêté ou muet : une erreur lisible en moins de 5 secondes',
 		)
 
 		expect(error).toBeInstanceOf(RefusedBench)
-		expect((error as Error).message).toBe(MESSAGE(`127.0.0.1:${port}`))
+		expect((error as Error).message).toBe(silentBenchMessage(`127.0.0.1:${port}`))
 		expect(durationMs).toBeGreaterThanOrEqual(REQUEST_DELAY_MS - 100)
 		expect(durationMs).toBeLessThan(5000)
 	}, 5000)

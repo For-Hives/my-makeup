@@ -105,7 +105,7 @@ describe('l’édition', () => {
 		await window_.saisir(window_.champ('Instagram'), '')
 		await window_.cliquer(window_.bouton('Enregistrer'))
 		await window_.attendre(() => bench.calls.saveNetworks?.length || null)
-		expect((bench.calls.saveNetworks?.[0] as { instagram: string }).instagram).toBe('')
+		expect((bench.calls.saveNetworks![0] as { instagram: string }).instagram).toBe('')
 	})
 
 	test('un échec garde la saisie, la session expirée aussi', async () => {

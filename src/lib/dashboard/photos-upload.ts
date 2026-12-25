@@ -28,8 +28,7 @@ export const UNCERTAIN_RESULT_MESSAGE =
 	'Nous n’avons pas reçu la réponse du serveur : tes photos sont peut-être enregistrées. Recharge la page pour voir ce qui l’est, puis recommence si besoin.'
 
 export type FileUploadResult =
-	| { ok: true; id: PhotoId }
-	| { ok: false; message: string; session?: 'expiree'; cause?: RefusalCause }
+	{ ok: true; id: PhotoId } | { ok: false; message: string; session?: 'expiree'; cause?: RefusalCause }
 
 /** Why a photo was refused, in the words of the event `upload_error` (ticket 147). */
 export type RefusalCause = 'size' | 'type' | 'server'

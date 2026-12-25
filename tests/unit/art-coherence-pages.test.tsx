@@ -5,17 +5,17 @@ import { readFileSync } from 'node:fs'
 const read = (file: string) => readFileSync(file, 'utf8')
 
 describe('plan du site et classement dans le kit', () => {
-	test.each([
-		'src/components/site-map/SiteMapBody.tsx',
-		'src/components/ranking/RankingExplainer.tsx',
-	])('%s : titres en Bodoni, ni gras sans empattement ni gris hors jeton', file => {
-		const source = read(file)
-		expect(source).toContain('font-display')
-		expect(source).toContain('PageHead')
-		expect(source).not.toContain('font-bold')
-		expect(source).not.toContain('text-gray-')
-		expect(source).not.toContain('blocks/Hero')
-	})
+	test.each(['src/components/site-map/SiteMapBody.tsx', 'src/components/ranking/RankingExplainer.tsx'])(
+		'%s : titres en Bodoni, ni gras sans empattement ni gris hors jeton',
+		file => {
+			const source = read(file)
+			expect(source).toContain('font-display')
+			expect(source).toContain('PageHead')
+			expect(source).not.toContain('font-bold')
+			expect(source).not.toContain('text-gray-')
+			expect(source).not.toContain('blocks/Hero')
+		}
+	)
 
 	test('la page du classement est enveloppée par ArtPage', () => {
 		expect(read('src/app/(front)/(site)/classement/page.tsx')).toContain('<ArtPage>')

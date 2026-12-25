@@ -1,6 +1,6 @@
 # Les essais de bout en bout
 
-Un essai de bout en bout ouvre l'application dans un vrai navigateur, comme une visiteuse ou une maquilleuse. L'application est celle de ce dépôt, construite pour la production et branchée sur le banc de test local ([`banc.md`](banc.md)). Le navigateur est le Chromium de Playwright 1.59.1.
+Un essai de bout en bout ouvre l'application dans un vrai navigateur, comme une visiteuse ou une maquilleuse. L'application est celle de ce dépôt, construite pour la production et branchée sur le banc de test local ([`banc.md`](banc.md)). Le navigateur est le Chromium de Playwright 1.66.1.
 
 Chaque essai tourne à deux tailles d'écran :
 

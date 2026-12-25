@@ -67,15 +67,14 @@ describe('la cible des essais', () => {
 		expect(testTarget({ BASE_URL: 'http://127.0.0.1:4000' }).adresse).toBe('http://127.0.0.1:4000')
 	})
 
-	test.each([
-		'https://my-makeup.fr',
-		'https://www.my-makeup.fr/auth/signin',
-		'https://api.my-makeup.fr',
-	])('U86 : la prod est refusée dans tout environnement : %s', adresse => {
-		expect(refusalMessage(() => testTarget({ BASE_URL: adresse }))).toContain('BASE_URL vise la prod')
-		// The configuration of Playwright is not even built: nothing is left to run a test with.
-		expect(() => testConfiguration({ BASE_URL: adresse })).toThrow(RefusedEnvironment)
-	})
+	test.each(['https://my-makeup.fr', 'https://www.my-makeup.fr/auth/signin', 'https://api.my-makeup.fr'])(
+		'U86 : la prod est refusée dans tout environnement : %s',
+		adresse => {
+			expect(refusalMessage(() => testTarget({ BASE_URL: adresse }))).toContain('BASE_URL vise la prod')
+			// The configuration of Playwright is not even built: nothing is left to run a test with.
+			expect(() => testConfiguration({ BASE_URL: adresse })).toThrow(RefusedEnvironment)
+		}
+	)
 
 	test('la préprod n’existe plus : son hôte est de la prod, et APP_ENV=preprod est inconnu (ticket 232)', () => {
 		const preprod = 'https://preprod.my-makeup.fr'
@@ -136,7 +135,7 @@ describe('la configuration de Playwright', () => {
 
 		expect(bureau?.grep).toBeUndefined()
 		expect(mobile?.grep).toBeInstanceOf(RegExp)
-		const kept = (titre: string) => (mobile?.grep as RegExp).test(titre)
+		const kept = (titre: string) => (mobile!.grep as RegExp).test(titre)
 		expect(kept('shell.spec.ts Essai coquille @mobile l’accueil s’ouvre')).toBe(true)
 		expect(kept('admin.spec.ts Liste des profils')).toBe(false)
 		expect(mobile?.use).toMatchObject({ isMobile: true, hasTouch: true })

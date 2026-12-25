@@ -70,26 +70,21 @@ describe('U84 : pas de contact_click pour la propriétaire, ni depuis son espace
 })
 
 describe('un clic de contact émet un événement, avec le bon canal', () => {
-	test.each([
-		'email',
-		'phone',
-		'instagram',
-		'facebook',
-		'linkedin',
-		'youtube',
-		'website',
-	] as const)('%s : un événement, le profil et le canal', async canal => {
-		const { recus: received, suivre: follow } = browser()
-		const emitted = await measureContactClick({
-			pid: 12,
-			canal,
-			lieu: ANONYMOUS,
-			monPid: Promise.resolve(null),
-			suivre: follow,
-		})
-		expect(emitted).toBe(true)
-		expect(received).toEqual([{ nom: 'contact_click', donnees: { pid: 12, channel: canal } }])
-	})
+	test.each(['email', 'phone', 'instagram', 'facebook', 'linkedin', 'youtube', 'website'] as const)(
+		'%s : un événement, le profil et le canal',
+		async canal => {
+			const { recus: received, suivre: follow } = browser()
+			const emitted = await measureContactClick({
+				pid: 12,
+				canal,
+				lieu: ANONYMOUS,
+				monPid: Promise.resolve(null),
+				suivre: follow,
+			})
+			expect(emitted).toBe(true)
+			expect(received).toEqual([{ nom: 'contact_click', donnees: { pid: 12, channel: canal } }])
+		}
+	)
 
 	test('la propriétaire, son espace, une relance : rien n’arrive à Umami', async () => {
 		const { recus: received, suivre: follow } = browser()

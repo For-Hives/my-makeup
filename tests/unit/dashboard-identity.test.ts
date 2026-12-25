@@ -59,18 +59,12 @@ describe('U25 : un message en français par champ', () => {
 })
 
 describe('U32 : le schéma du serveur est strict', () => {
-	test.each([
-		'status',
-		'verified',
-		'score',
-		'pro',
-		'slug',
-		'id',
-		'superArtist',
-		'chosenStatus',
-	])('la clé réservée %s refuse la requête entière', cle => {
-		expect(strictIdentitySchema.safeParse({ ...VALID, [cle]: 'x' }).success).toBe(false)
-	})
+	test.each(['status', 'verified', 'score', 'pro', 'slug', 'id', 'superArtist', 'chosenStatus'])(
+		'la clé réservée %s refuse la requête entière',
+		cle => {
+			expect(strictIdentitySchema.safeParse({ ...VALID, [cle]: 'x' }).success).toBe(false)
+		}
+	)
 
 	test('les quatre champs seuls passent', () => {
 		expect(strictIdentitySchema.parse(VALID)).toEqual(VALID)

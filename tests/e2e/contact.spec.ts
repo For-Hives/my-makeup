@@ -60,7 +60,8 @@ async function mailsOf(email: string): Promise<Mail[]> {
 
 /** Nothing more comes: a count that must not pass `n` is watched for two seconds, without a fixed wait. */
 async function staysUnder(compte: () => Promise<number>, n: number) {
-	await expect(expect.poll(compte, { timeout: 2000, intervals: [200] }).toBeGreaterThan(n)).rejects.toThrow()
+	const oneMore = async () => await expect.poll(compte, { timeout: 2000, intervals: [200] }).toBeGreaterThan(n)
+	await expect(oneMore()).rejects.toThrow()
 }
 
 test.describe('E50 : le message est écrit en base et envoyé à l’équipe', { tag: '@mobile' }, () => {
@@ -230,7 +231,7 @@ test.describe('L’événement de contact', () => {
 		await staysUnder(events, before + 1)
 		expect(await events()).toBe(before + 1)
 		const received = (await umami.envois('platform_contact_submit')).slice(before)
-		const { payload } = received[0]?.corps as { payload: { data: Record<string, unknown> } }
+		const { payload } = received[0]!.corps as { payload: { data: Record<string, unknown> } }
 		expect(payload.data).toEqual({ ok: true, status: 200 })
 		const all = JSON.stringify(received)
 		for (const entered of [s.prenom, s.nom, s.email, s.telephone, 'MARQUEUR-ESSAI']) expect(all).not.toContain(entered)
