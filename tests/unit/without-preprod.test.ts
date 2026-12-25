@@ -17,7 +17,7 @@ function mentions(...chemins: string[]): string[] {
 		cwd: ROOT,
 	})
 	// Exit code 1: nothing found. Anything above is a failure of git itself.
-	if (ran.exitCode > 1) throw new Error(`git grep a échoué : ${ran.stderr.toString()}`)
+	if (ran.exitCode === null || ran.exitCode > 1) throw new Error(`git grep a échoué : ${ran.stderr.toString()}`)
 	return ran.stdout.toString().split('\n').filter(Boolean)
 }
 

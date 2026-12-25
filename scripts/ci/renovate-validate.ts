@@ -49,11 +49,13 @@ function main(): void {
 	const config = readFileSync(path.join(ROOT, CONFIG_FILE))
 	let code: number
 	try {
-		code = Bun.spawnSync(['docker', ...validatorArguments()], {
-			stdin: config,
-			stdout: 'inherit',
-			stderr: 'inherit',
-		}).exitCode
+		code =
+			Bun.spawnSync(['docker', ...validatorArguments()], {
+				stdin: config,
+				stdout: 'inherit',
+				stderr: 'inherit',
+				// `null`: a signal ended docker, so nothing was validated.
+			}).exitCode ?? 1
 	} catch {
 		console.error('La commande « docker » est introuvable : elle lance le validateur de Renovate.')
 		process.exit(1)

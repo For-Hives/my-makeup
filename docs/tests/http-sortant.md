@@ -96,12 +96,13 @@ Deux couches, démarrées une fois par lancement, avant tout fichier de test.
 
 **1. La simulation.** MSW prend la place du `fetch` global et du `WebSocket` global, par `defineNetwork` (`msw/experimental`) et les intercepteurs de `@mswjs/interceptors`. Le `setupServer` de `msw/node` ne marche pas sous bun depuis MSW 3 : il répond dans les sockets de Node, que le `fetch` de bun n'ouvre pas ([réponse de l'auteur](https://github.com/mswjs/msw/issues/2811)). Il répond à la place du service déclaré. Sans déclaration, il laisse passer un hôte du banc et refuse tout autre.
 
-**2. Le filet.** Sous bun, MSW ne voit que le `fetch` global (vérifié le 14/10/2026, bun 1.3.14 et MSW 2.15.0). Les autres sorties finissent toutes dans le client HTTP de bun, qui obéit aux variables de proxy. Le banc les règle sur un serveur ouvert dans le processus du test : il lit où allait la requête, la note et raccroche.
+**2. Le filet.** Sous bun, MSW ne voit que le `fetch` global. Les autres sorties obéissent aux variables de proxy : `Bun.fetch` et `undici` par le client HTTP de bun, `node:http` et `node:https` par `setGlobalProxyFromEnv()` de Node (vérifié le 25/12/2026, bun 1.5.0 ; depuis bun 1.4, ces deux-là ne passent plus par le client de bun). Le banc règle ces variables sur un serveur ouvert dans le processus du test : il lit où allait la requête, la note et raccroche.
 
 | Sortie | Se simule | Vers un hôte extérieur |
 |---|---|---|
 | `fetch` | Oui | Refusée par la simulation |
 | `Bun.fetch`, `undici`, `node:http`, `node:https` | Non | Refusée par le filet |
+| Un agent de `node:http` ou `node:https` créé par le code testé (`new Agent()`) | Non | Refusée à l'ouverture de sa connexion, notée comme par le filet |
 | Une déclaration qui laisse passer (`passthrough()`, `bypass()` de MSW) | — | Refusée par le filet |
 | `WebSocket` | Non | Refusée par la simulation |
 

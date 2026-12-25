@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { request as requeteHttp } from 'node:http'
-import { request as requeteHttps } from 'node:https'
+import { Agent as AgentHttp, request as requeteHttp } from 'node:http'
+import { Agent as AgentHttps, request as requeteHttps } from 'node:https'
 import { connect } from 'node:net'
 import path from 'node:path'
 import { bypass, passthrough } from 'msw'
@@ -257,6 +257,18 @@ describe('Un hôte non déclaré : la requête est refusée, et le test échoue'
 		expect(collectRefusal()).toEqual([
 			{ methode: 'CONNECT', hote: 'paiement.example.test', adresse: 'https://paiement.example.test', vuePar: 'filet' },
 		])
+	})
+
+	test.each([
+		['http', () => requeteHttp, () => new AgentHttp({ keepAlive: true })],
+		['https', () => requeteHttps, () => new AgentHttps()],
+	] as const)('un agent à soi de node:%s ne contourne pas le filet', async (protocol, request, agent) => {
+		const origin = `${protocol}://127.0.0.2:${outside.port}`
+
+		expect(() => request()(`${origin}/etat?jeton=secret-factice`, { agent: agent() })).toThrow(UnmockedRequest)
+
+		expect(collectRefusal()).toEqual([{ methode: 'CONNECT', hote: '127.0.0.2', adresse: origin, vuePar: 'filet' }])
+		expect(hitOutside).toBe(0)
 	})
 
 	test('sous bun, seul fetch se simule : une déclaration ne répond ni à Bun.fetch, ni à undici, ni à node:http', async () => {
