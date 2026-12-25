@@ -64,7 +64,7 @@ services:
   # identities only (docs/tests/banc.md, « Le faux Google »). It is the code of
   # tests/support/fake-google/, run by the bun of the Dockerfile: same image, same digest.
   fake-google:
-    image: oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4
+    image: oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
     command: ["bun", "/bench/server.ts"]
     environment:
       # The address it is reached at from this machine, which is the issuer of its tokens: the
@@ -95,7 +95,7 @@ services:
   # « Le faux Umami »). It records what it receives and serves a small tracker. It is the code of
   # tests/support/fake-umami/, run by the same bun as the fake Google.
   fake-umami:
-    image: oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4
+    image: oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
     command: ["bun", "/bench/server.ts"]
     environment:
       FAKE_UMAMI_LISTEN: 0.0.0.0
@@ -118,7 +118,7 @@ services:
   # chooses a commune never calls the Internet. It is the code of tests/support/fake-cities/, run
   # by the same bun as the fake Google.
   fake-cities:
-    image: oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4
+    image: oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
     command: ["bun", "/bench/server.ts"]
     environment:
       FAKE_CITIES_LISTEN: 0.0.0.0
