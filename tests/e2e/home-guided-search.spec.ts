@@ -35,7 +35,8 @@ async function checkScreen(page: Page, label: string): Promise<void> {
 				// read once it shows (tests/e2e/home-hero.spec.ts).
 				if (element.matches('.sr-only')) return false
 				if (element.tagName === 'A' && element.closest('p, li > div')) return false
-				return box.height < 44
+				// Rounded to a hundredth: while the entrance animation runs, a control of exactly 44 px reads 43.99994.
+				return Math.round(box.height * 100) / 100 < 44
 			})
 			.map(element => `${element.tagName} ${element.textContent?.trim().slice(0, 40)}`)
 	)
