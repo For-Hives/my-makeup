@@ -65,6 +65,16 @@ describe('1067 : le shader est un morceau différé', () => {
 	})
 })
 
+describe('1067 : la page répond quand le shader s’en va', () => {
+	// Since 0.0.82 the library calls `loseContext()` when the shader is removed. Without a graphics card, the page then
+	// answers nothing for 2 to 5 s once the block has left the screen (docs/appel-a-l-action.md, « La dépendance »).
+	test('la bibliothèque installée ne détruit pas le contexte WebGL au démontage', () => {
+		const mount = readFileSync(join(SRC, '../node_modules/@paper-design/shaders/dist/shader-mount.js'), 'utf8')
+		expect(mount).toContain('dispose = ')
+		expect(mount).not.toContain('loseContext')
+	})
+})
+
 describe('1067 : le composant du fond', () => {
 	const jsdomWindow = openWindow()
 	type Observer = { callback: (entries: { isIntersecting: boolean }[]) => void }
