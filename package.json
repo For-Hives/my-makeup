@@ -99,7 +99,7 @@
 		"@types/react-dom": "19.2.7",
 		"jsdom": "31.0.1",
 		"msw": "3.0.13",
-		"react-email": "6.11.21",
+		"react-email": "6.11.23",
 		"tailwindcss": "4.3.3",
 		"typescript": "6.0.3"
 	},
