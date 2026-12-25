@@ -18,8 +18,7 @@ import type { MailState } from './states'
  */
 
 export type ResendResult =
-	| { ok: true; etatMail: 'envoye' | 'echec' }
-	| { ok: false; code: 'introuvable' | 'pas-en-echec' }
+	{ ok: true; etatMail: 'envoye' | 'echec' } | { ok: false; code: 'introuvable' | 'pas-en-echec' }
 
 /** What the re-send reads and takes. The real one is `payloadResendStorage`. */
 export interface ResendStorage {

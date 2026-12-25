@@ -11,16 +11,7 @@
  */
 
 export type ColumnType =
-	| 'cle'
-	| 'entier'
-	| 'chaine'
-	| 'texte'
-	| 'booleen'
-	| 'decimal'
-	| 'reel'
-	| 'horodatage'
-	| 'date'
-	| 'json'
+	'cle' | 'entier' | 'chaine' | 'texte' | 'booleen' | 'decimal' | 'reel' | 'horodatage' | 'date' | 'json'
 
 export interface Column {
 	nom: string

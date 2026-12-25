@@ -79,11 +79,11 @@ test.describe('E58 : l’admin filtre les messages dont l’email a échoué et 
 		await expect(page.getByTestId('resultat-du-renvoi')).toHaveText('L’email a été renvoyé à l’équipe.')
 		await expect.poll(async () => (await mailsOf(failed.email)).length, { timeout: 15_000 }).toBe(1)
 		// Nothing more comes after the result.
-		await expect(
-			expect
+		const secondMail = async () =>
+			await expect
 				.poll(async () => (await mailsOf(failed.email)).length, { timeout: 2000, intervals: [200] })
 				.toBeGreaterThan(1)
-		).rejects.toThrow()
+		await expect(secondMail()).rejects.toThrow()
 		const line = await (await testPayload()).findByID({ collection: 'contact-requests', id: failed.id, depth: 0 })
 		expect(line).toMatchObject({ mailStatus: 'sent', status: 'forwarded' })
 

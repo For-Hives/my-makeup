@@ -24,6 +24,13 @@ const quote = (id: number, status: QuoteStatus = 'answered'): MyQuote => ({
 const card = (quotes: MyQuote[] | null) => jsdomWindow.monter(<QuoteRequests quotes={quotes} mark={async () => {}} />)
 const fold = (zone: Element) => zone.querySelector('details')
 
+/** The page of the card: it hands over what draws it again with other quotes. */
+function Page({ first, onDraw }: { first: MyQuote[]; onDraw: (setQuotes: (quotes: MyQuote[]) => void) => void }) {
+	const [quotes, setQuotes] = useState(first)
+	onDraw(setQuotes)
+	return <QuoteRequests quotes={quotes} mark={async () => {}} />
+}
+
 describe('la carte des demandes', () => {
 	test('trois demandes en vue, les plus anciennes repliées, aucune perdue', async () => {
 		const zone = await card([1, 2, 3, 4, 5].map(id => quote(id)))
@@ -41,12 +48,14 @@ describe('la carte des demandes', () => {
 	/** The card, and what the page does after « J’ai répondu »: it is drawn again with what is stored. */
 	async function livingCard(first: MyQuote[]) {
 		let show: (quotes: MyQuote[]) => void = () => undefined
-		function Page() {
-			const [quotes, setQuotes] = useState(first)
-			show = setQuotes
-			return <QuoteRequests quotes={quotes} mark={async () => {}} />
-		}
-		const zone = await jsdomWindow.monter(<Page />)
+		const zone = await jsdomWindow.monter(
+			<Page
+				first={first}
+				onDraw={setQuotes => {
+					show = setQuotes
+				}}
+			/>
+		)
 		return { zone, redraw: (quotes: MyQuote[]) => act(async () => show(quotes)) }
 	}
 

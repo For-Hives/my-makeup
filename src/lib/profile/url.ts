@@ -29,9 +29,7 @@ export interface UrlCandidate extends DocumentVisible {
 
 /** What an address leads to. */
 export type UrlTarget<T extends UrlCandidate = UrlCandidate> =
-	| { type: 'profil'; profil: T }
-	| { type: 'redirection'; slug: string }
-	| { type: 'inconnue' }
+	{ type: 'profil'; profil: T } | { type: 'redirection'; slug: string } | { type: 'inconnue' }
 
 const UNKNOWN = { type: 'inconnue' } as const
 

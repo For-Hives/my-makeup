@@ -161,20 +161,15 @@ function recorder(): { transport: Transport; recues: { adresse: URL; init: Reque
 }
 
 describe('R01 : toute requête autre qu’une lecture est interrompue, la mesure d’audience est bloquée', () => {
-	test.each([
-		'POST',
-		'PUT',
-		'PATCH',
-		'DELETE',
-		'OPTIONS',
-		'HEAD',
-		'post',
-	])('une requête %s est interrompue avant le transport', async methode => {
-		const { transport, recues: received } = recorder()
+	test.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'post'])(
+		'une requête %s est interrompue avant le transport',
+		async methode => {
+			const { transport, recues: received } = recorder()
 
-		await expect(keep(TARGET, transport)('/contact', { method: methode })).rejects.toThrow(ForbiddenRequest)
-		expect(received).toEqual([])
-	})
+			await expect(keep(TARGET, transport)('/contact', { method: methode })).rejects.toThrow(ForbiddenRequest)
+			expect(received).toEqual([])
+		}
+	)
 
 	test('une requête POST donnée comme un objet Request est interrompue aussi', async () => {
 		const { transport, recues: received } = recorder()
@@ -921,18 +916,17 @@ describe('R05 : en-têtes présents, listes privées fermées, anciennes routes 
 		expect((await probeR05({ site: siteReader() })).constats[0]).toBe('/ : réponse 308, 200 attendu')
 	})
 
-	test.each([
-		'/api/admins',
-		'/api/pros',
-		'/api/auth-events',
-	])('la liste privée %s qui répond 200 : rouge', async chemin => {
-		simulateSite({ [chemin]: () => HttpResponse.json({ docs: [] }) })
+	test.each(['/api/admins', '/api/pros', '/api/auth-events'])(
+		'la liste privée %s qui répond 200 : rouge',
+		async chemin => {
+			simulateSite({ [chemin]: () => HttpResponse.json({ docs: [] }) })
 
-		const r05 = await probeR05({ site: siteReader() })
+			const r05 = await probeR05({ site: siteReader() })
 
-		expect(r05.verdict).toBe('rouge')
-		expect(r05.constats).toContain(`${chemin} : réponse 200, 401 ou 403 attendu (liste privée fermée)`)
-	})
+			expect(r05.verdict).toBe('rouge')
+			expect(r05.constats).toContain(`${chemin} : réponse 200, 401 ou 403 attendu (liste privée fermée)`)
+		}
+	)
 
 	test('401 et 403 sont deux façons de fermer une liste', async () => {
 		simulateSite({ '/api/pros': () => HttpResponse.json({}, { status: 401 }) })
@@ -940,18 +934,17 @@ describe('R05 : en-têtes présents, listes privées fermées, anciennes routes 
 		expect((await probeR05({ site: siteReader() })).verdict).toBe('vert')
 	})
 
-	test.each([
-		'/api/upload/files',
-		'/api/users',
-		'/documentation',
-	])('l’ancienne route %s qui répond encore : rouge', async chemin => {
-		simulateSite({ [chemin]: () => HttpResponse.json({}, { status: 403 }) })
+	test.each(['/api/upload/files', '/api/users', '/documentation'])(
+		'l’ancienne route %s qui répond encore : rouge',
+		async chemin => {
+			simulateSite({ [chemin]: () => HttpResponse.json({}, { status: 403 }) })
 
-		const r05 = await probeR05({ site: siteReader() })
+			const r05 = await probeR05({ site: siteReader() })
 
-		expect(r05.verdict).toBe('rouge')
-		expect(r05.constats).toContain(`${chemin} : réponse 403, 404 attendu (ancienne route disparue)`)
-	})
+			expect(r05.verdict).toBe('rouge')
+			expect(r05.constats).toContain(`${chemin} : réponse 403, 404 attendu (ancienne route disparue)`)
+		}
+	)
 
 	test('les statistiques ouvertes sans jeton : rouge', async () => {
 		simulateSite({ [STATS_PATH]: () => HttpResponse.json({}) })

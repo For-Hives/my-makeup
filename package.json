@@ -85,13 +85,13 @@
 		"remark-rehype": "11.1.2",
 		"sharp": "0.35.6",
 		"unified": "11.0.5",
-		"zod": "4.6.6"
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
-		"@axe-core/playwright": "4.13.0",
-		"@biomejs/biome": "2.4.11",
+		"@axe-core/playwright": "4.14.1",
+		"@biomejs/biome": "2.6.12",
 		"@mswjs/interceptors": "0.45.16",
-		"@playwright/test": "1.59.1",
+		"@playwright/test": "1.66.1",
 		"@tailwindcss/postcss": "4.3.5",
 		"@types/bun": "1.5.0",
 		"@types/node": "26.6.12",
@@ -105,7 +105,7 @@
 	},
 	"overrides": {
 		"dompurify": "3.5.2",
-		"nodemailer": "10.1.4",
+		"nodemailer": "10.6.11",
 		"undici": "7.30.5"
 	},
 	"patchedDependencies": {

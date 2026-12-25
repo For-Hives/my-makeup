@@ -27,22 +27,21 @@ describe('constat 1 : une arrivée depuis un autre site garde la session', () =>
 		'sec-fetch-site': provenance,
 	})
 
-	test.each([
-		'/auth/profil',
-		'/auth/apercu-profil',
-		'/auth/profil/photo',
-	])('%s, cookie valide, cross-site : la page de relais, jamais mise en cache', async chemin => {
-		const response = proxy(request(`${chemin}?a=1&b=2`, headers('cross-site')))
-		expect(response.status).toBe(200)
-		expect(response.headers.get('location')).toBeNull()
-		expect(response.headers.get('content-type')).toContain('text/html')
-		expect(response.headers.get('cache-control')).toBe('private, no-store')
-		expect(response.headers.get('x-robots-tag')).toContain('noindex')
-		const page = await response.text()
-		// The navigation restarts from the site, to the very same address, query kept and escaped.
-		expect(page).toContain(`url=${chemin}?a=1&amp;b=2"`)
-		expect(page).toBe(relayPage(`${chemin}?a=1&b=2`))
-	})
+	test.each(['/auth/profil', '/auth/apercu-profil', '/auth/profil/photo'])(
+		'%s, cookie valide, cross-site : la page de relais, jamais mise en cache',
+		async chemin => {
+			const response = proxy(request(`${chemin}?a=1&b=2`, headers('cross-site')))
+			expect(response.status).toBe(200)
+			expect(response.headers.get('location')).toBeNull()
+			expect(response.headers.get('content-type')).toContain('text/html')
+			expect(response.headers.get('cache-control')).toBe('private, no-store')
+			expect(response.headers.get('x-robots-tag')).toContain('noindex')
+			const page = await response.text()
+			// The navigation restarts from the site, to the very same address, query kept and escaped.
+			expect(page).toContain(`url=${chemin}?a=1&amp;b=2"`)
+			expect(page).toBe(relayPage(`${chemin}?a=1&b=2`))
+		}
+	)
 
 	test.each(['same-origin', 'same-site', 'none'])('Sec-Fetch-Site %s : la page répond elle-même', provenance => {
 		const response = proxy(request('/auth/profil', headers(provenance)))
@@ -80,18 +79,15 @@ describe('constat 1 : une arrivée depuis un autre site garde la session', () =>
 })
 
 describe('constat 7 : une adresse au pourcentage mal formé répond la page 404 du site', () => {
-	test.each([
-		'/profil/%E0%A4%A',
-		'/talent/%E0%A4%A',
-		'/blog/%E0%A4%A',
-		'/%',
-		'/blog/a%zz',
-	])('%s est réécrite vers une adresse qui n’existe pas', chemin => {
-		const response = proxy(request(chemin))
-		const target = new URL(response.headers.get('x-middleware-rewrite') ?? '')
-		expect(target.pathname).toBe('/unknown-page')
-		expect(response.headers.get('x-robots-tag')).toBe('noindex')
-	})
+	test.each(['/profil/%E0%A4%A', '/talent/%E0%A4%A', '/blog/%E0%A4%A', '/%', '/blog/a%zz'])(
+		'%s est réécrite vers une adresse qui n’existe pas',
+		chemin => {
+			const response = proxy(request(chemin))
+			const target = new URL(response.headers.get('x-middleware-rewrite') ?? '')
+			expect(target.pathname).toBe('/unknown-page')
+			expect(response.headers.get('x-robots-tag')).toBe('noindex')
+		}
+	)
 
 	test('une adresse qui se décode, accents compris, suit son chemin', () => {
 		for (const filePath of ['/profil/%C3%A9l%C3%A9a/photos', '/blog/un-article/suite', '/talent/ana%20b/x'])

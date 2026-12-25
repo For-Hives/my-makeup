@@ -47,43 +47,46 @@ const events = async (type: string) =>
 describe.each([
 	['reprise-google', 'google'],
 	['reprise-facebook', 'facebook'],
-] as [
-	AccountType,
-	string,
-][])('E74 : un compte %s sans mot de passe en définit un par « Mot de passe oublié »', (type, fournisseur) => {
-	test('avant : la connexion par mot de passe renvoie le message générique, quel que soit le mot de passe', async () => {
-		const account = await createAccount(type)
+] as [AccountType, string][])(
+	'E74 : un compte %s sans mot de passe en définit un par « Mot de passe oublié »',
+	(type, fournisseur) => {
+		test('avant : la connexion par mot de passe renvoie le message générique, quel que soit le mot de passe', async () => {
+			const account = await createAccount(type)
 
-		for (const test of ['mot-de-passe-au-hasard', CHOICE, '']) {
-			const result = await connect(account.email, test)
-			expect(result).toEqual({ ok: false, code: 'identifiants-invalides' })
-		}
-	})
+			for (const test of ['mot-de-passe-au-hasard', CHOICE, '']) {
+				const result = await connect(account.email, test)
+				expect(result).toEqual({ ok: false, code: 'identifiants-invalides' })
+			}
+		})
 
-	test('le lien, le mot de passe, la connexion avec lui : même compte, même profil qu’avant', async () => {
-		const account = await createAccount(type)
-		const before = await identity(account.id)
-		expect(before.compte.provider).toBe(fournisseur)
-		expect(before.profils).toHaveLength(1)
+		test('le lien, le mot de passe, la connexion avec lui : même compte, même profil qu’avant', async () => {
+			const account = await createAccount(type)
+			const before = await identity(account.id)
+			expect(before.compte.provider).toBe(fournisseur)
+			expect(before.profils).toHaveLength(1)
 
-		const token = await requestLink(account.email)
-		expect(await pickPassword(token)).toEqual({ ok: true })
+			const token = await requestLink(account.email)
+			expect(await pickPassword(token)).toEqual({ ok: true })
 
-		const signIn = await connect(account.email, CHOICE)
-		expect(signIn.ok).toBe(true)
-		expect(await identity(account.id)).toEqual(before)
-		// The link is spent, and no second account was made.
-		expect(await pickPassword(token)).toMatchObject({ ok: false })
-		expect(
-			(await (await testPayload()).find({ collection: 'pros', depth: 0, where: { email: { equals: account.email } } }))
-				.totalDocs
-		).toBe(1)
-		// The journal says how: a reset (and the refusal of the replayed link), then a sign-in by password. Not « heritee »: she has no old hash.
-		const codes = (await events('password-reset')).map(l => l.code).sort()
-		expect(codes).toEqual(['lien-invalide', 'ok'])
-		expect((await events('sign-in')).map(l => l.code)).toContain('ok')
-	})
-})
+			const signIn = await connect(account.email, CHOICE)
+			expect(signIn.ok).toBe(true)
+			expect(await identity(account.id)).toEqual(before)
+			// The link is spent, and no second account was made.
+			expect(await pickPassword(token)).toMatchObject({ ok: false })
+			expect(
+				(
+					await (
+						await testPayload()
+					).find({ collection: 'pros', depth: 0, where: { email: { equals: account.email } } })
+				).totalDocs
+			).toBe(1)
+			// The journal says how: a reset (and the refusal of the replayed link), then a sign-in by password. Not « heritee »: she has no old hash.
+			const codes = (await events('password-reset')).map(l => l.code).sort()
+			expect(codes).toEqual(['lien-invalide', 'ok'])
+			expect((await events('sign-in')).map(l => l.code)).toContain('ok')
+		})
+	}
+)
 
 describe('E74 : Google marche toujours après le mot de passe', () => {
 	test('l’ancien compte Google définit un mot de passe, se connecte avec, puis se connecte par Google : même compte', async () => {

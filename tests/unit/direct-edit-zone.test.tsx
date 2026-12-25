@@ -67,7 +67,7 @@ describe('l’édition', () => {
 		await window_.cliquer(window_.champ('Je me déplace à domicile'))
 		await window_.cliquer(window_.bouton('Enregistrer'))
 		await window_.attendre(() => bench.calls.savePlace?.length || null)
-		expect((bench.calls.savePlace?.[0] as { aDomicile: boolean }).aDomicile).toBe(false)
+		expect((bench.calls.savePlace![0] as { aDomicile: boolean }).aDomicile).toBe(false)
 	})
 
 	test('un rayon refusé par le navigateur est dit sous le champ, rien n’est envoyé', async () => {

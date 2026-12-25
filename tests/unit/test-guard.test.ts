@@ -181,13 +181,12 @@ describe('U86 : refuse une BASE_URL e2e sur my-makeup.fr, www. ou api.', () => {
 		expect(refusalMessage(() => checkTarget(adresse))).toContain('BASE_URL vise la prod')
 	})
 
-	test.each([
-		'http://localhost:3100',
-		'http://127.0.0.1:3100/auth',
-		'http://[::1]:3100',
-	])('accepte une adresse locale : %s', adresse => {
-		expect(() => checkTarget(adresse)).not.toThrow()
-	})
+	test.each(['http://localhost:3100', 'http://127.0.0.1:3100/auth', 'http://[::1]:3100'])(
+		'accepte une adresse locale : %s',
+		adresse => {
+			expect(() => checkTarget(adresse)).not.toThrow()
+		}
+	)
 
 	test('l’ancienne préprod est refusée comme le reste de la prod (ticket 232)', () => {
 		expect(refusalMessage(() => checkTarget('https://preprod.my-makeup.fr'))).toContain('BASE_URL vise la prod')
@@ -284,15 +283,14 @@ describe('U87 : refuse un domaine d’envoi ou un bucket de prod dans l’enviro
 		if (hote) expect(message).toContain(hote)
 	})
 
-	test.each([
-		'my-makeup',
-		'mymakeup-test-archive',
-		'mymakeup_test',
-	])('refuse un bucket dont le nom ne finit pas par -test : %s', bucket => {
-		const message = refusalMessage(() => checkEnvironment({ ...BENCH, S3_BUCKET: bucket }))
+	test.each(['my-makeup', 'mymakeup-test-archive', 'mymakeup_test'])(
+		'refuse un bucket dont le nom ne finit pas par -test : %s',
+		bucket => {
+			const message = refusalMessage(() => checkEnvironment({ ...BENCH, S3_BUCKET: bucket }))
 
-		expect(message).toStartWith(`S3_BUCKET refusé (« ${bucket} »)`)
-	})
+			expect(message).toStartWith(`S3_BUCKET refusé (« ${bucket} »)`)
+		}
+	)
 
 	test.each([
 		[
@@ -330,18 +328,18 @@ describe('Connexion Google : refuse Google lui-même et tout identifiant Google 
 		if (hote) expect(message).toContain(`refusé (hôte ${hote}) : les tests ne parlent qu'au faux Google du banc`)
 	})
 
-	test.each([
-		'GOOGLE_CLIENT_ID',
-		'GOOGLE_CLIENT_SECRET',
-	])('refuse %s réglé sans fournisseur : la connexion viserait Google lui-même', nom => {
-		const message = refusalMessage(() =>
-			checkEnvironment({ ...withoutGoogle, [nom]: BENCH[nom as keyof typeof BENCH] })
-		)
+	test.each(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'])(
+		'refuse %s réglé sans fournisseur : la connexion viserait Google lui-même',
+		nom => {
+			const message = refusalMessage(() =>
+				checkEnvironment({ ...withoutGoogle, [nom]: BENCH[nom as keyof typeof BENCH] })
+			)
 
-		expect(message).toStartWith(
-			`${nom} est réglé sans GOOGLE_OIDC_ISSUER : la connexion Google viserait Google lui-même.`
-		)
-	})
+			expect(message).toStartWith(
+				`${nom} est réglé sans GOOGLE_OIDC_ISSUER : la connexion Google viserait Google lui-même.`
+			)
+		}
+	)
 
 	test.each([
 		['GOOGLE_CLIENT_ID', 'identifiant-temoin-sans-le-mot'],

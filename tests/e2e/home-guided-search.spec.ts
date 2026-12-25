@@ -35,7 +35,8 @@ async function checkScreen(page: Page, label: string): Promise<void> {
 				// read once it shows (tests/e2e/home-hero.spec.ts).
 				if (element.matches('.sr-only')) return false
 				if (element.tagName === 'A' && element.closest('p, li > div')) return false
-				return box.height < 44
+				// Rounded to a hundredth: while the entrance animation runs, a control of exactly 44 px reads 43.99994.
+				return Math.round(box.height * 100) / 100 < 44
 			})
 			.map(element => `${element.tagName} ${element.textContent?.trim().slice(0, 40)}`)
 	)
@@ -145,7 +146,9 @@ test('à chaque largeur, la recherche montre en entier ses libellés, son texte 
 				const style = getComputedStyle(element)
 				context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
 				context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
-				const room = element.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+				// Not `clientWidth`: in Chromium 161, that of an input already leaves its padding out.
+				const sides = [style.borderLeftWidth, style.borderRightWidth, style.paddingLeft, style.paddingRight]
+				const room = sides.reduce((left, side) => left - Number.parseFloat(side), element.offsetWidth)
 				return context.measureText(style.textTransform === 'uppercase' ? text.toUpperCase() : text).width <= room + 0.5
 			}
 			const input = document.querySelector('#accueil-lieu') as HTMLInputElement

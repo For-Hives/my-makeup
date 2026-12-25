@@ -146,8 +146,7 @@ const SHAPE = Object.fromEntries(NETWORKS_FIELDS.map(champ => [champ, TEXT])) as
 export const strictNetworksSchema = z.strictObject(SHAPE)
 
 export type NetworksReading =
-	| { ok: true; valeurs: NetworksValues }
-	| { ok: false; champs: Partial<Record<NetworkField, string>> }
+	{ ok: true; valeurs: NetworksValues } | { ok: false; champs: Partial<Record<NetworkField, string>> }
 
 /**
  * Reads the five fields as typed: the normalised values, or the message of each field that does

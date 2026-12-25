@@ -28,8 +28,7 @@ import type { Claims } from './oidc'
 export type AccountRefusalCode = 'email-non-verifie' | 'compte-refuse' | 'compte-bloque' | 'service-indisponible'
 
 export type AccountResult =
-	| { ok: true; id: number | string; nouveau: boolean }
-	| { ok: false; code: AccountRefusalCode }
+	{ ok: true; id: number | string; nouveau: boolean } | { ok: false; code: AccountRefusalCode }
 
 /** How many times a creation is tried when only a collision of slugs stands in its way. */
 const MAX_ATTEMPTS = 3

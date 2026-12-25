@@ -147,22 +147,17 @@ describe('every response leaves with the security headers', () => {
 })
 
 describe('no page is shown inside the frame of another site (ticket 271)', () => {
-	test.each([
-		'/',
-		'/auth/signin',
-		'/admin',
-		'/profil/une-maquilleuse',
-		'/api/health',
-		'/robots.txt',
-		'/_next/image',
-	])('%s forbids a frame of another origin, twice', async pathname => {
-		for (const config of [await production(), await configUnder({ NODE_ENV: 'development' })]) {
-			const sent = await headersSentFor(config, pathname)
-			expect(sent.get('x-frame-options')).toBe('SAMEORIGIN')
-			// The enforced policy holds this directive and no other: scripts would need nonces.
-			expect(sent.get('content-security-policy')).toBe("frame-ancestors 'self'")
+	test.each(['/', '/auth/signin', '/admin', '/profil/une-maquilleuse', '/api/health', '/robots.txt', '/_next/image'])(
+		'%s forbids a frame of another origin, twice',
+		async pathname => {
+			for (const config of [await production(), await configUnder({ NODE_ENV: 'development' })]) {
+				const sent = await headersSentFor(config, pathname)
+				expect(sent.get('x-frame-options')).toBe('SAMEORIGIN')
+				// The enforced policy holds this directive and no other: scripts would need nonces.
+				expect(sent.get('content-security-policy')).toBe("frame-ancestors 'self'")
+			}
 		}
-	})
+	)
 
 	test('the report-only policy is unchanged, and the enforced one is only the frame rule', () => {
 		const options = { development: false, mediaOrigin: MEDIA_ORIGIN_DEFAULT }

@@ -58,8 +58,7 @@ export const CHANGE_MESSAGES = {
 export type ChangeCode = Exclude<keyof typeof CHANGE_MESSAGES, 'ok' | 'lienEnvoye'>
 
 export type PasswordChangeResult =
-	| { ok: true; message: string }
-	| { ok: false; code: ChangeCode; message: string; session?: 'expiree'; freine?: true }
+	{ ok: true; message: string } | { ok: false; code: ChangeCode; message: string; session?: 'expiree'; freine?: true }
 
 /** What she types: her current password, the new one, and the new one again. One key more refuses the request. */
 export const passwordChangeSchema = z.strictObject({

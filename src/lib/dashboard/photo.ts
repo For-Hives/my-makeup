@@ -229,8 +229,7 @@ export interface PhotoPorts<Fichier extends ChosenFile, Produit> {
 }
 
 export type PreparedPhoto<Produit> =
-	| { ok: true; fichier: Produit; largeur: number; hauteur: number; taille: number }
-	| PhotoRefusal
+	{ ok: true; fichier: Produit; largeur: number; hauteur: number; taille: number } | PhotoRefusal
 
 /** From the chosen file to the file to send: checks it, decodes it, shrinks it. Never throws. */
 export async function preparePhoto<Fichier extends ChosenFile, Produit>(

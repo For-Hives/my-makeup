@@ -132,16 +132,12 @@ describe('U64 : le back-office, l’API et les fichiers statiques ne sont pas to
 		expect(plan.aEffacer).toEqual([])
 	})
 
-	test.each([
-		'/',
-		'/a-propos',
-		'/blog/un-article',
-		'/auth/signin',
-		'/auth/profil',
-		'/administration',
-	])('%s est une page du site', chemin => {
-		expect(pathWithoutCleanup(chemin)).toBe(false)
-	})
+	test.each(['/', '/a-propos', '/blog/un-article', '/auth/signin', '/auth/profil', '/administration'])(
+		'%s est une page du site',
+		chemin => {
+			expect(pathWithoutCleanup(chemin)).toBe(false)
+		}
+	)
 })
 
 const request = (chemin: string, cookies: string[], entetes: Record<string, string> = {}) =>

@@ -15,8 +15,7 @@ import {
 } from './location'
 
 export type ZoneChoice =
-	| { kind: 'city'; city: SuggestedCity | null }
-	| { kind: 'countries'; countries: string[]; town: string }
+	{ kind: 'city'; city: SuggestedCity | null } | { kind: 'countries'; countries: string[]; town: string }
 
 /** The choice a stored zone starts from. */
 export function initialChoice(valeurs: LocationValues): ZoneChoice {

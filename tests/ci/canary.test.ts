@@ -117,16 +117,10 @@ describe('the canary is only written on a canary branch', () => {
 		expect(refusal(branch)).toBeUndefined()
 	})
 
-	test.each([
-		'v3',
-		'main',
-		'v3-010-012-029',
-		'canari',
-		'canari-',
-		'mon-canari-2026',
-		'HEAD',
-		'',
-	])('refused: « %s »', branch => {
-		expect(refusal(branch)).toContain('le canari ne s’écrit que sur une branche dont le nom commence par « canari- »')
-	})
+	test.each(['v3', 'main', 'v3-010-012-029', 'canari', 'canari-', 'mon-canari-2026', 'HEAD', ''])(
+		'refused: « %s »',
+		branch => {
+			expect(refusal(branch)).toContain('le canari ne s’écrit que sur une branche dont le nom commence par « canari- »')
+		}
+	)
 })
