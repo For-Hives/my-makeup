@@ -120,14 +120,7 @@ export interface PageFacts {
 }
 
 export type DefectKind =
-	| 'status'
-	| 'console-error'
-	| 'h1'
-	| 'nav'
-	| 'visible-text'
-	| 'overflow'
-	| 'broken-image'
-	| 'blocked-request'
+	'status' | 'console-error' | 'h1' | 'nav' | 'visible-text' | 'overflow' | 'broken-image' | 'blocked-request'
 
 export interface Defect {
 	kind: DefectKind

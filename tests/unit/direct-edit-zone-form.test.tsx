@@ -363,26 +363,22 @@ describe('ticket 297 : le lien « étranger » réagit au premier appui', () => 
 })
 
 describe('U14, U15, E30 : le rayon', () => {
-	test.each([
-		'201',
-		'1000',
-		'-5',
-		'12,5',
-		'abc',
-		'&',
-	])('« %s » : message sous le champ, aucune requête', async saisie => {
-		const { appels: calls, envoyer: send } = fakeUpload()
-		await open(send, fakeSearch({ ok: true, communes: [] }).chercher)
+	test.each(['201', '1000', '-5', '12,5', 'abc', '&'])(
+		'« %s » : message sous le champ, aucune requête',
+		async saisie => {
+			const { appels: calls, envoyer: send } = fakeUpload()
+			await open(send, fakeSearch({ ok: true, communes: [] }).chercher)
 
-		await jsdomWindow.saisir(jsdomWindow.champ('Rayon d’action (en km)'), saisie)
-		await jsdomWindow.cliquer(jsdomWindow.bouton('Enregistrer'))
+			await jsdomWindow.saisir(jsdomWindow.champ('Rayon d’action (en km)'), saisie)
+			await jsdomWindow.cliquer(jsdomWindow.bouton('Enregistrer'))
 
-		const error = await jsdomWindow.attendre(() => jsdomWindow.w.document.querySelector('[id$="-rayon-erreur"]'))
-		expect(error.textContent).toBe(ZONE_MESSAGES.rayon)
-		expect(jsdomWindow.champ('Rayon d’action (en km)').getAttribute('aria-invalid')).toBe('true')
-		expect(calls).toHaveLength(0)
-		expect(dialogue()).not.toBeNull()
-	})
+			const error = await jsdomWindow.attendre(() => jsdomWindow.w.document.querySelector('[id$="-rayon-erreur"]'))
+			expect(error.textContent).toBe(ZONE_MESSAGES.rayon)
+			expect(jsdomWindow.champ('Rayon d’action (en km)').getAttribute('aria-invalid')).toBe('true')
+			expect(calls).toHaveLength(0)
+			expect(dialogue()).not.toBeNull()
+		}
+	)
 
 	test('0 et 200 passent ; vide s’envoie comme « pas de rayon »', async () => {
 		for (const [input, expected] of [

@@ -1222,17 +1222,14 @@ describe('C08: the only JavaScript git tracks is generated', () => {
 		expect(handWrittenJavaScript(files, ALLOWED)).toEqual([])
 	})
 
-	test.each([
-		'src/lib/ancien.js',
-		'src/components/Bouton.jsx',
-		'next.config.mjs',
-		'scripts/outil.cjs',
-		'public/sw.js',
-	])('red on %s', file => {
-		expect(handWrittenJavaScript([...ALLOWED, file, 'src/lib/slug.ts'], ALLOWED)).toEqual([
-			`${file} : un fichier JavaScript écrit à la main. Le dépôt est en TypeScript.`,
-		])
-	})
+	test.each(['src/lib/ancien.js', 'src/components/Bouton.jsx', 'next.config.mjs', 'scripts/outil.cjs', 'public/sw.js'])(
+		'red on %s',
+		file => {
+			expect(handWrittenJavaScript([...ALLOWED, file, 'src/lib/slug.ts'], ALLOWED)).toEqual([
+				`${file} : un fichier JavaScript écrit à la main. Le dépôt est en TypeScript.`,
+			])
+		}
+	)
 })
 
 /* ------------------------------------------------------------------------------------------

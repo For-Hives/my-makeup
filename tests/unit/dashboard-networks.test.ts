@@ -133,16 +133,12 @@ describe('E30 : une adresse d’un autre site est refusée sous le champ', () =>
 describe('le schéma du serveur est strict', () => {
 	const ALL = { instagram: '', facebook: '', youtube: '', linkedin: '', siteWeb: '' }
 
-	test.each([
-		'statut',
-		'pro',
-		'slug',
-		'id',
-		'contactPublic',
-		'coordonnees',
-	])('la clé %s refuse la requête entière', cle => {
-		expect(strictNetworksSchema.safeParse({ ...ALL, [cle]: 'x' }).success).toBe(false)
-	})
+	test.each(['statut', 'pro', 'slug', 'id', 'contactPublic', 'coordonnees'])(
+		'la clé %s refuse la requête entière',
+		cle => {
+			expect(strictNetworksSchema.safeParse({ ...ALL, [cle]: 'x' }).success).toBe(false)
+		}
+	)
 
 	test('les cinq champs passent', () => {
 		expect(strictNetworksSchema.safeParse(ALL).success).toBe(true)

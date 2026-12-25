@@ -24,9 +24,7 @@ export function TitleAccent({
 }
 
 export type TitleSegment =
-	| { text: string; tone?: TitleTone; italic?: boolean }
-	| { capsule: CapsuleImageProps }
-	| { lineBreak: true }
+	{ text: string; tone?: TitleTone; italic?: boolean } | { capsule: CapsuleImageProps } | { lineBreak: true }
 
 const SIZE = {
 	section: 'text-4xl md:text-5xl lg:text-6xl',

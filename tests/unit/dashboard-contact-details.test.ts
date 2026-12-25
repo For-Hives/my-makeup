@@ -14,17 +14,12 @@ import {
 const VALID = { telephone: '06 12 34 56 78', email: 'contact-fictif@example.test', contactPublic: true }
 
 describe('U28 : un téléphone de 20 caractères au plus, un email bien formé', () => {
-	test.each([
-		'06 12 34 56 78',
-		'0612345678',
-		'+33 6 12 34 56 78',
-		'06.12.34.56.78',
-		'(+33) 6 12 34 56 78',
-		'',
-		'   ',
-	])('le téléphone « %s » passe', telephone => {
-		expect(contactDetailsSchema.safeParse({ ...VALID, telephone }).success).toBe(true)
-	})
+	test.each(['06 12 34 56 78', '0612345678', '+33 6 12 34 56 78', '06.12.34.56.78', '(+33) 6 12 34 56 78', '', '   '])(
+		'le téléphone « %s » passe',
+		telephone => {
+			expect(contactDetailsSchema.safeParse({ ...VALID, telephone }).success).toBe(true)
+		}
+	)
 
 	test('rogné : les espaces des bords ne comptent pas', () => {
 		expect(
@@ -54,18 +49,16 @@ describe('U28 : un téléphone de 20 caractères au plus, un email bien formé',
 		expect(contactDetailsErrors(read.error).telephone).toBe('Ton numéro ne doit pas dépasser 20 caractères.')
 	})
 
-	test.each([
-		'contact.example.test',
-		'contact@',
-		'con tact@example.test',
-		'a@b@example.test',
-	])('l’email « %s » est refusé, en français', email => {
-		const read = contactDetailsSchema.safeParse({ ...VALID, email })
-		if (read.success) throw new Error('doit être refusé')
-		expect(contactDetailsErrors(read.error).email).toBe(
-			'Cet email n’est pas valide : écris-le comme prenom@exemple.fr.'
-		)
-	})
+	test.each(['contact.example.test', 'contact@', 'con tact@example.test', 'a@b@example.test'])(
+		'l’email « %s » est refusé, en français',
+		email => {
+			const read = contactDetailsSchema.safeParse({ ...VALID, email })
+			if (read.success) throw new Error('doit être refusé')
+			expect(contactDetailsErrors(read.error).email).toBe(
+				'Cet email n’est pas valide : écris-le comme prenom@exemple.fr.'
+			)
+		}
+	)
 
 	test('un email de plus de 200 caractères est refusé', () => {
 		const long = `${'a'.repeat(60)}@${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(20)}.test`

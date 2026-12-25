@@ -176,21 +176,19 @@ describe('le point d’envoi unique', () => {
 		expect(lines).toEqual(['Un email n’est pas parti (nature : inconnue).'])
 	})
 
-	test.each([
-		['illisible'],
-		['a@b'],
-		['a b@c.test'],
-		['a@c.test\r\nBcc: x@y.test'],
-	])('le destinataire « %s » est refusé avant le relais', async destinataire => {
-		const received: RelayMessage[] = []
-		const send = createSendEmail({
-			relais: async message => void received.push(message),
-			journal: savedLog().journal,
-		})
+	test.each([['illisible'], ['a@b'], ['a b@c.test'], ['a@c.test\r\nBcc: x@y.test']])(
+		'le destinataire « %s » est refusé avant le relais',
+		async destinataire => {
+			const received: RelayMessage[] = []
+			const send = createSendEmail({
+				relais: async message => void received.push(message),
+				journal: savedLog().journal,
+			})
 
-		await expect(send({ ...email, a: destinataire })).rejects.toBeInstanceOf(InvalidEmail)
-		expect(received).toEqual([])
-	})
+			await expect(send({ ...email, a: destinataire })).rejects.toBeInstanceOf(InvalidEmail)
+			expect(received).toEqual([])
+		}
+	)
 })
 
 describe('les réglages de transport du relais', () => {

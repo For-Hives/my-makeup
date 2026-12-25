@@ -13,17 +13,12 @@ describe('the body of a count', () => {
 		expect(readViewBody({ slug: 'marie-fictive' })).toEqual({ slug: 'marie-fictive' })
 	})
 
-	test.each([
-		null,
-		'texte',
-		{},
-		{ slug: '' },
-		{ slug: 12 },
-		{ slug: 'a'.repeat(201) },
-		{ slug: 'a', extra: 'x' },
-	])('anything else is refused: %j', body => {
-		expect(readViewBody(body)).toBeUndefined()
-	})
+	test.each([null, 'texte', {}, { slug: '' }, { slug: 12 }, { slug: 'a'.repeat(201) }, { slug: 'a', extra: 'x' }])(
+		'anything else is refused: %j',
+		body => {
+			expect(readViewBody(body)).toBeUndefined()
+		}
+	)
 })
 
 describe('automated agents', () => {

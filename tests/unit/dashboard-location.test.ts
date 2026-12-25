@@ -38,23 +38,14 @@ describe('le rayon saisi : des kilomètres entiers, de 0 à 200', () => {
 		expect(enteredRadiusSchema.safeParse(texte).success).toBe(true)
 	})
 
-	test.each([
-		'201',
-		'250',
-		'1000',
-		'-1',
-		'12,5',
-		'12.5',
-		'abc',
-		'1e2',
-		'&',
-		'30 km',
-		'0x10',
-	])('« %s » est refusé', texte => {
-		const wasRead = enteredRadiusSchema.safeParse(texte)
-		expect(wasRead.success).toBe(false)
-		expect(wasRead.error?.issues[0]?.message).toBe(ZONE_MESSAGES.rayon)
-	})
+	test.each(['201', '250', '1000', '-1', '12,5', '12.5', 'abc', '1e2', '&', '30 km', '0x10'])(
+		'« %s » est refusé',
+		texte => {
+			const wasRead = enteredRadiusSchema.safeParse(texte)
+			expect(wasRead.success).toBe(false)
+			expect(wasRead.error?.issues[0]?.message).toBe(ZONE_MESSAGES.rayon)
+		}
+	)
 
 	test('le rayon saisi devient des kilomètres, ou rien quand le champ est vide', () => {
 		expect(textRadius(' 30 ')).toBe(30)
@@ -74,20 +65,14 @@ describe('le schéma du serveur est strict', () => {
 		expect(strictLocationSchema.parse({ ...VALID, codeInsee: '97411' })).toMatchObject({ codeInsee: '97411' })
 	})
 
-	test.each([
-		-1,
-		201,
-		12.5,
-		Number.NaN,
-		Number.POSITIVE_INFINITY,
-		'30',
-		undefined,
-		{},
-	])('le rayon %p est refusé avec le message de la zone', rayonKm => {
-		const wasRead = strictLocationSchema.safeParse({ ...VALID, rayonKm })
-		if (wasRead.success) throw new Error('doit être refusé')
-		expect(errorsByField(wasRead.error)).toEqual({ rayonKm: ZONE_MESSAGES.rayon })
-	})
+	test.each([-1, 201, 12.5, Number.NaN, Number.POSITIVE_INFINITY, '30', undefined, {}])(
+		'le rayon %p est refusé avec le message de la zone',
+		rayonKm => {
+			const wasRead = strictLocationSchema.safeParse({ ...VALID, rayonKm })
+			if (wasRead.success) throw new Error('doit être refusé')
+			expect(errorsByField(wasRead.error)).toEqual({ rayonKm: ZONE_MESSAGES.rayon })
+		}
+	)
 
 	test.each([
 		'Annecy',
@@ -208,18 +193,12 @@ describe('266 : la zone est une commune ou des pays, jamais un mélange', () => 
 		expect(strictLocationSchema.safeParse({ ...VALID, kind: 'city', town: 'Bruxelles' }).success).toBe(false)
 	})
 
-	test.each([
-		'postalCodes',
-		'zoneKind',
-		'zoneReview',
-		'city',
-		'slug',
-		'pro',
-		'id',
-		'nom',
-	])('la clé réservée %s refuse la requête de pays entière', cle => {
-		expect(strictLocationSchema.safeParse({ ...COUNTRIES, [cle]: 'x' }).success).toBe(false)
-	})
+	test.each(['postalCodes', 'zoneKind', 'zoneReview', 'city', 'slug', 'pro', 'id', 'nom'])(
+		'la clé réservée %s refuse la requête de pays entière',
+		cle => {
+			expect(strictLocationSchema.safeParse({ ...COUNTRIES, [cle]: 'x' }).success).toBe(false)
+		}
+	)
 
 	test.each(['pays', 'Countries', '', null, 42])('un « kind » %p n’est ni une commune ni des pays : refusé', kind => {
 		expect(strictLocationSchema.safeParse({ ...VALID, kind }).success).toBe(false)

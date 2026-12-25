@@ -44,8 +44,7 @@ const identifier = z.number().int().positive()
 
 /** What a line of `cities` gives once read: a commune (or none), or countries with a town (or none). */
 type CityLine =
-	| { profile: number; inseeCode: string | null }
-	| { profile: number; countries: string[]; town: string | null }
+	{ profile: number; inseeCode: string | null } | { profile: number; countries: string[]; town: string | null }
 
 /**
  * A line of `cities`: strict, one of two forms. The commune form keeps its `inseeCode` (required);

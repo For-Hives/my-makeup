@@ -28,15 +28,14 @@ async function respond(
 }
 
 describe('une adresse inconnue sous /profil, /talent ou /blog', () => {
-	test.each([
-		'/profil/inconnu',
-		'/talent/inconnu',
-		'/blog/inconnu',
-	])('%s est réécrite vers la 404 du site', async chemin => {
-		const response = await respond(chemin, async () => false)
-		expect(new URL(response.headers.get('x-middleware-rewrite') ?? '').pathname).toBe('/unknown-page')
-		expect(response.headers.get('x-robots-tag')).toBe('noindex')
-	})
+	test.each(['/profil/inconnu', '/talent/inconnu', '/blog/inconnu'])(
+		'%s est réécrite vers la 404 du site',
+		async chemin => {
+			const response = await respond(chemin, async () => false)
+			expect(new URL(response.headers.get('x-middleware-rewrite') ?? '').pathname).toBe('/unknown-page')
+			expect(response.headers.get('x-robots-tag')).toBe('noindex')
+		}
+	)
 
 	test('l’ancienne adresse d’un profil répond un seul 308 vers son slug, sans passer par la page (269)', async () => {
 		const response = await respond('/profil/Zoe%20Lefevre?utm=1', async () => ({ vers: '/profil/zoe-lefevre' }))

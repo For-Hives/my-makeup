@@ -70,8 +70,7 @@ export function createContactRateLimits(nom: string): ContactRateLimits {
 }
 
 export type ContactDecision =
-	| { autorise: true }
-	| { autorise: false; raison: 'adresse' | 'email'; reessayerDansS: number }
+	{ autorise: true } | { autorise: false; raison: 'adresse' | 'email'; reessayerDansS: number }
 
 /**
  * Takes a place for this message in both brakes, or says which one refuses. The place taken by address

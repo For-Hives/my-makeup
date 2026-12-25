@@ -275,12 +275,10 @@ describe('the options of the command', () => {
 		expect(readArguments(args)).toEqual(attendu)
 	})
 
-	test.each([
-		[['--before']],
-		[['--before', '--snapshot']],
-		[['--before', 'a.json', 'b.json']],
-		[['--tout']],
-	])('refused: %p', args => {
-		expect(readArguments(args)).toBeUndefined()
-	})
+	test.each([[['--before']], [['--before', '--snapshot']], [['--before', 'a.json', 'b.json']], [['--tout']]])(
+		'refused: %p',
+		args => {
+			expect(readArguments(args)).toBeUndefined()
+		}
+	)
 })
