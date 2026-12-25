@@ -89,7 +89,7 @@
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "4.13.0",
-		"@biomejs/biome": "2.4.11",
+		"@biomejs/biome": "2.6.12",
 		"@mswjs/interceptors": "0.45.16",
 		"@playwright/test": "1.59.1",
 		"@tailwindcss/postcss": "4.3.3",
