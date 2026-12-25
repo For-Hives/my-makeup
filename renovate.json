@@ -6,7 +6,7 @@
 	"schedule": ["at any time"],
 	"minimumReleaseAge": "1 day",
 	"internalChecksFilter": "strict",
-	"prConcurrentLimit": 6,
+	"prConcurrentLimit": 12,
 	"prHourlyLimit": 6,
 	"rangeStrategy": "pin",
 	"dependencyDashboard": true,
