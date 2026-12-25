@@ -17,7 +17,7 @@
         "@react-email/components": "1.0.12",
         "bcryptjs": "3.0.3",
         "fuse.js": "7.5.0",
-        "graphql": "16.14.2",
+        "graphql": "16.15.0",
         "next": "16.5.3",
         "payload": "3.97.0",
         "react": "19.2.9",
@@ -788,7 +788,7 @@
 
     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
 
-    "graphql": ["graphql@16.14.2", "", {}, "sha512-Chq1s4CY7jmh8gO2qvLIJyfCDIN+EHLFW/9iShnp1z8FjBQMoodWP1kDC36VAMXXIvAjj4ARa7ntfAV2BrjsbA=="],
+    "graphql": ["graphql@16.15.0", "", {}, "sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw=="],
 
     "graphql-http": ["graphql-http@1.23.3", "", { "peerDependencies": { "graphql": ">=0.11 <=17" } }, "sha512-DdHby2TZ6kngy2MdY1BHV6JjNtWhLR+FjJCDo/qa4Mrg6c7oSyoTkrp+VPc+wcasEiHTPNHjE00dSkkZuoXy8g=="],
 
