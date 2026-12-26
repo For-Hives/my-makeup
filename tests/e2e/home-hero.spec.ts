@@ -503,6 +503,8 @@ test.describe('sur un téléphone, avec le mouvement', () => {
 			// The browser lists a request only once its answer is there: the poster is waited for before the list is read.
 			const poster = page.locator('.home-hero-arch > picture img')
 			await expect(poster).toHaveJSProperty('complete', true)
+			// `complete` is true for a broken image too (a 404): only a decoded one has a width.
+			expect(await poster.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
 			expect(await poster.evaluate(image => (image as HTMLImageElement).currentSrc)).toContain(
 				FILM_STILLS.start[0]?.src ?? 'debut'
 			)
