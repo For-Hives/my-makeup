@@ -62,7 +62,7 @@
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "3.1197.0",
-		"@hookform/resolvers": "7.0.27",
+		"@hookform/resolvers": "7.0.29",
 		"@paper-design/shaders-react": "0.0.81",
 		"@payloadcms/db-postgres": "3.97.0",
 		"@payloadcms/email-nodemailer": "3.97.0",
