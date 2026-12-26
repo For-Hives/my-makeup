@@ -99,42 +99,40 @@ Une règle que la configuration ne dit pas : `dangerouslySetInnerHTML` n'est acc
 
 ## 6. Les deux checks requis
 
-La protection de la branche `v3` exige deux checks. Leur liste est dans `ci/required-checks.json`.
+Deux checks disent si une modification peut entrer dans `main`. Leur liste est dans `ci/required-checks.json`. « Requis » est une règle de ce projet : **GitHub n'exige aucun des deux** et n'empêche pas une fusion quand l'un est rouge. On ne fusionne donc que quand les deux sont verts, et la publication relit elle-même `ci-ok` sur le commit de `main` avant de publier ([`docs/publication.md`](publication.md), « Les réglages de GitHub », qui dit aussi pourquoi `ci-ok` n'est pas exigé).
 
 | Check | D'où il vient | Ce qu'il dit |
 |---|---|---|
 | `ci-ok` | Le dernier job de `.github/workflows/ci.yml` | Qualité, tests unitaires, image Docker, tests d'intégration et essais de bout en bout ont tous réussi |
 | `CodeQL` | L'analyse de code de GitHub, en configuration par défaut | Aucune nouvelle alerte de sécurité dans le code |
 
-La protection elle-même se règle dans GitHub, pas dans ce dépôt.
+### Ce que GitHub impose
 
-### Ce qui dépend de la protection de `v3`
+Relevé du 26/12/2026, en lecture seule :
 
-- Tant que `v3` n'est pas protégée, `ci-ok` tourne et s'affiche, mais n'empêche aucune fusion.
-- Tant que `v3` n'est pas protégée, CodeQL n'analyse pas les pull requests vers `v3`. Sa configuration par défaut n'analyse que les pull requests vers la branche par défaut (`main`) ou vers une branche protégée. Le check `CodeQL` apparaît donc sur une pull request vers `v3` à partir du jour où la branche est protégée.
-- Aucun workflow de ce dépôt ne peut lancer CodeQL à la place : GitHub refuse une analyse écrite dans un workflow tant que la configuration par défaut est active.
+- `main` porte une seule règle (ruleset « main ») : ni suppression ni poussée forcée. Aucun check requis, aucune pull request obligatoire, pas de protection classique.
+- `v3` existe encore, mais n'est pas protégée et n'est plus la branche de travail : les pull requests visent `main`.
+- La configuration par défaut de CodeQL est active : elle analyse les pull requests vers `main`, la branche par défaut. Aucun workflow de ce dépôt ne peut lancer CodeQL à la place : GitHub refuse une analyse écrite dans un workflow tant que la configuration par défaut est active.
 
-Relevé du 14/10/2026, en lecture seule : la configuration par défaut de CodeQL est active sur le dépôt, pour les langages `actions` et `javascript-typescript` ; le check s'appelle bien `CodeQL` sur les pull requests vers `main` ; `v3` n'est pas encore protégée et n'a encore aucune analyse.
-
-Pour le vérifier une fois `v3` protégée, sur le dernier commit d'une pull request vers `v3` :
+Pour le relire, puis voir les checks d'une pull request sur son dernier commit :
 
 ```sh
-gh api repos/For-Hives/my-makeup/branches/v3/protection --jq '{checks: .required_status_checks.contexts, admins: .enforce_admins.enabled}'
+gh api repos/For-Hives/my-makeup/rules/branches/main --jq '.[].type'
 gh api repos/For-Hives/my-makeup/commits/COMMIT/check-runs --jq '.check_runs[] | [.name, .app.slug, .conclusion] | @tsv'
 ```
 
-La seconde commande doit montrer une ligne `ci-ok` de `github-actions` et une ligne `CodeQL` de `github-advanced-security`.
+La première commande montre `deletion` et `non_fast_forward` ; un `required_status_checks` de plus voudrait dire qu'un check est exigé, et ce paragraphe serait à reprendre. La seconde doit montrer une ligne `ci-ok` de `github-actions` et une ligne `CodeQL` de `github-advanced-security`.
 
 ### Ce qui reste à constater sur GitHub
 
-Au 14/10/2026, tout ce document a été vérifié sur un poste de développement : les garde-fous, le script de `ci-ok`, la construction et le contrôle de l'image. La CI a tourné une première fois sur GitHub le même jour, à la poussée de `v3` qui apportait `ci.yml` : les deux premières lignes ci-dessous sont constatées. `v3` n'est pas protégée : les deux suivantes restent à constater, puis à dater ici. Les trois dernières viennent avec les jobs `integration` et `e2e` (ticket 014) : les deux premières sont constatées à la première poussée de `v3` qui les portait, la dernière attend une pull request qui porte la faute.
+Au 14/10/2026, tout ce document a été vérifié sur un poste de développement : les garde-fous, le script de `ci-ok`, la construction et le contrôle de l'image. La CI a tourné une première fois sur GitHub le même jour, à la poussée de `v3` qui apportait `ci.yml` : les deux premières lignes ci-dessous sont constatées. `v3` n'était pas protégée ce jour-là, et `main` l'a remplacée depuis : la troisième se constate sur `main`, la quatrième ne peut pas l'être tant que GitHub n'exige pas `ci-ok`. Les trois dernières viennent avec les jobs `integration` et `e2e` (ticket 014) : les deux premières sont constatées à la première poussée de `v3` qui les portait, la dernière attend une pull request qui porte la faute.
 
 | À constater | Quand | Comment | Constaté le |
 |---|---|---|---|
 | La CI tourne : `qualite`, `unit`, `build` verts, puis `ci-ok` vert | À la première poussée de `v3` qui contient `ci.yml` | `gh run list --repo For-Hives/my-makeup --branch v3 --limit 5`, puis `gh run view NUMERO` | 14/10/2026 : CI 38501556779, sur le commit `2fe3629`, les quatre jobs verts |
 | Une CI verte dure moins de 15 minutes | Au même passage | La commande de « Durée de la CI » | 14/10/2026 : 1 min 35 s |
-| CodeQL analyse chaque pull request vers `v3`, sous le nom `CodeQL` | Dès que `v3` est protégée | Les deux commandes ci-dessus | Pas encore |
-| `ci-ok` rouge sur une pull request cassée, fusion bloquée pour un administrateur aussi | Dès que `v3` est protégée | « Canari », plus bas | Pas encore |
+| CodeQL analyse chaque pull request vers `main`, sous le nom `CodeQL` | Sur toute pull request vers `main` | La seconde commande ci-dessus | 26/12/2026 : pull request #1204, `CodeQL` vert |
+| `ci-ok` rouge sur une pull request cassée, fusion bloquée pour un administrateur aussi | Si `ci-ok` devient exigé sur `main` | « Canari », plus bas | Non : GitHub n'exige pas `ci-ok` |
 | La CI à cinq jobs tourne : `integration` et les deux lots `e2e` verts, puis `ci-ok` vert | À la première poussée de `v3` qui contient ces deux jobs | `gh run view NUMERO`, puis la seconde commande de « Durée de la CI » | 14/10/2026 : CI 38512540493, sur le commit `1016d81`, les sept jobs verts (46 tests d'intégration, 4 essais par lot `e2e`) |
 | Une CI verte dure moins de 15 minutes, et chaque lot `e2e` moins de 10 | Au même passage | Les deux commandes de « Durée de la CI » | 14/10/2026 : 1 min 52 s ; chaque lot `e2e` 1 min 44 s |
 | Un essai de bout en bout faux exprès rend `e2e`, puis `ci-ok`, rouges | Au canari, ou sur toute pull request qui porte la faute `tests/e2e/canary.spec.ts` | « Canari », plus bas : la ligne `e2e` | Oui, le 14/10/2026 : pull request #975, fermée sans fusion, CI 38513184222 ; `e2e (1/2)` rouge sur cet essai (3 tentatives), `e2e (2/2)` vert, puis `ci-ok` rouge, « Un job n'a pas réussi (failure) » |
