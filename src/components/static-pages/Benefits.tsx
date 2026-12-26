@@ -70,7 +70,6 @@ export function Benefits({
 }) {
 	return (
 		<section data-benefits className="relative isolate overflow-hidden py-20 md:py-28">
-			<GlowBlob size="lg" tone="blush" className="-bottom-60 -left-80" />
 			<div className="page-frame relative">
 				<SectionHead eyebrow={eyebrow} title="Nos Avantages">
 					Pourquoi choisir My&nbsp;Makeup ? Voici quelques-uns de nos avantages.
@@ -105,6 +104,8 @@ export function Benefits({
 					))}
 				</ul>
 			</div>
+			{/* Last on purpose: it hangs from the bottom, which a page still arriving does not have yet. */}
+			<GlowBlob size="lg" tone="blush" className="-bottom-60 -left-80 -z-10" />
 		</section>
 	)
 }

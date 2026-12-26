@@ -15,11 +15,14 @@ import {
 	portTakenMessage,
 	RESULT_FOLDER,
 	requireBenchTarget,
+	TEST_CACHE_ON_BENCH,
+	TEST_CACHE_PROJECT,
 	TEST_CRAWL_ON_BENCH,
 	TEST_CRAWL_PROJECT,
 	TEST_ONLY_ON_BENCH,
 	TEST_VISUAL_ON_BENCH,
 	TEST_VISUAL_PROJECT,
+	TRACES_CACHE_FOLDER,
 	TRACES_CRAWL_FOLDER,
 	TRACES_FINAL_FOLDER,
 	TRACES_FOLDER,
@@ -129,6 +132,7 @@ describe('la configuration de Playwright', () => {
 			['mobile', 390, 'chromium'],
 			['crawl-alone', 1440, 'chromium'],
 			['import-final', 1440, 'chromium'],
+			['cache-alone', 1440, 'chromium'],
 			['visual', 1440, 'chromium'],
 		])
 		const [bureau, mobile] = projects
@@ -162,15 +166,26 @@ describe('la configuration de Playwright', () => {
 		expect(mobile?.testIgnore).toContain(TEST_CRAWL_ON_BENCH)
 	})
 
+	test('le cache des pages publiques veut que personne n’enregistre de profil entre deux visites : un projet à part, joué seul', () => {
+		const [bureau, mobile, , , cache] = projects
+
+		expect(cache?.name).toBe(TEST_CACHE_PROJECT)
+		expect(cache?.dependencies).toBeUndefined()
+		expect(cache?.testMatch).toBe(TEST_CACHE_ON_BENCH)
+		expect(cache?.testMatch).toMatch(/page-cache\.spec\.ts$/)
+		expect(bureau?.testIgnore).toContain(TEST_CACHE_ON_BENCH)
+		expect(mobile?.testIgnore).toContain(TEST_CACHE_ON_BENCH)
+	})
+
 	test('la comparaison visuelle (issue 984) est un projet à part, joué la nuit : ni l’une ni l’autre des deux tailles ne le joue', () => {
-		const [bureau, mobile, , , visual] = projects
+		const [bureau, mobile, , , , visual] = projects
 
 		expect(visual?.name).toBe(TEST_VISUAL_PROJECT)
 		expect(visual?.testMatch).toBe(TEST_VISUAL_ON_BENCH)
 		expect(visual?.testMatch).toMatch(/visual\.spec\.ts$/)
 		expect(bureau?.testIgnore).toContain(TEST_VISUAL_ON_BENCH)
 		expect(mobile?.testIgnore).toContain(TEST_VISUAL_ON_BENCH)
-		// Asked for nothing, `bun run test:e2e` does not play it: only the two screen sizes, the crawl and the import.
+		// Asked for nothing, `bun run test:e2e` does not play it: only the two screen sizes and the runs alone.
 		expect(playwrightPhases([]).principale).toEqual(expect.not.arrayContaining([`--project=${TEST_VISUAL_PROJECT}`]))
 		expect(playwrightPhases(['--project=visual']).principale).toContain('--project=visual')
 	})
@@ -297,9 +312,16 @@ describe('ce que « bun run test:e2e » donne au build et à Playwright', () => 
 		})
 	})
 
-	test('sans demande, trois passages : tous les essais, puis le crawl seul, puis l’import réel seul (tickets 225 et 312)', () => {
+	test('sans demande, quatre passages : tous les essais, puis le cache des pages seul, puis le crawl seul, puis l’import réel seul (tickets 225 et 312)', () => {
 		expect(playwrightPhases([])).toEqual({
 			principale: ['test', '--project=chromium', '--project=mobile', '--pass-with-no-tests'],
+			cache: [
+				'test',
+				'--project=cache-alone',
+				'--pass-with-no-tests',
+				'--reporter=list',
+				'--output=test-results/essais-cache',
+			],
 			crawl: [
 				'test',
 				'--project=crawl-alone',
@@ -317,7 +339,7 @@ describe('ce que « bun run test:e2e » donne au build et à Playwright', () => 
 		})
 	})
 
-	test('ce qui est demandé passe tel quel dans les trois passages : un fichier, une option ; le lot, décalé pour les deux passages seuls', () => {
+	test('ce qui est demandé passe tel quel dans chaque passage : un fichier, une option ; le lot, décalé pour les passages seuls', () => {
 		const {
 			principale: main,
 			crawl,
@@ -338,8 +360,8 @@ describe('ce que « bun run test:e2e » donne au build et à Playwright', () => 
 		expect(finale?.slice(0, 4)).toEqual(['test', 'tests/e2e/shell.spec.ts', '--workers=1', '--shard=4/4'])
 	})
 
-	test('dans la CI, le long premier essai de chaque passage seul quitte le premier lot : le crawl au 4, l’import au 3', () => {
-		expect(ALONE_RUN_FIRST_SHARD).toEqual({ crawl: 4, finale: 3 })
+	test('dans la CI, le long premier essai de chaque passage seul quitte le premier lot : le crawl au 4, l’import au 3, le cache des pages au 6', () => {
+		expect(ALONE_RUN_FIRST_SHARD).toEqual({ crawl: 4, finale: 3, cache: 6 })
 		const played = (first: number) =>
 			[1, 2, 3, 4, 5].map(shard => aloneRunShard(`--shard=${shard}/5`, first).replace(/\/5$/, ''))
 		// Each shard of the job still plays exactly one shard of the run alone.
@@ -347,6 +369,7 @@ describe('ce que « bun run test:e2e » donne au build et à Playwright', () => 
 		expect(played(3)).toEqual(['--shard=4', '--shard=5', '--shard=1', '--shard=2', '--shard=3'])
 		expect(playwrightPhases(['--shard=4/5']).crawl).toContain('--shard=1/5')
 		expect(playwrightPhases(['--shard=3/5']).finale).toContain('--shard=1/5')
+		expect(playwrightPhases(['--shard=6/6']).cache).toContain('--shard=1/6')
 		expect(playwrightPhases(['--shard=1/5']).principale).toContain('--shard=1/5')
 		// Fewer shards than the one named: left as it is, like any other argument.
 		expect(aloneRunShard('--shard=1/2', 4)).toBe('--shard=1/2')
@@ -371,6 +394,7 @@ describe('ce que « bun run test:e2e » donne au build et à Playwright', () => 
 		const alone = playwrightPhases(['--project=crawl-alone'])
 		expect(alone.principale).toBeUndefined()
 		expect(alone.finale).toBeUndefined()
+		expect(alone.cache).toBeUndefined()
 		expect(alone.crawl).toContain('--project=crawl-alone')
 		const both = playwrightPhases(['--project=mobile', '--project=import-final'])
 		expect(both.principale).toContain('--project=mobile')
@@ -381,15 +405,17 @@ describe('ce que « bun run test:e2e » donne au build et à Playwright', () => 
 	})
 
 	test('les passages seuls gardent leurs traces à part : ils n’effacent ni le rapport ni les traces du premier', () => {
-		const { crawl, finale } = playwrightPhases([])
+		const { cache, crawl, finale } = playwrightPhases([])
 
+		expect(cache).toContain(`--output=${TRACES_CACHE_FOLDER}`)
 		expect(crawl).toContain(`--output=${TRACES_CRAWL_FOLDER}`)
 		expect(finale).toContain(`--output=${TRACES_FINAL_FOLDER}`)
-		for (const folder of [TRACES_CRAWL_FOLDER, TRACES_FINAL_FOLDER]) {
+		for (const folder of [TRACES_CACHE_FOLDER, TRACES_CRAWL_FOLDER, TRACES_FINAL_FOLDER]) {
 			expect(folder.startsWith(`${RESULT_FOLDER}/`)).toBe(true)
 			expect(folder).not.toBe(TRACES_FOLDER)
 		}
-		expect(TRACES_CRAWL_FOLDER).not.toBe(TRACES_FINAL_FOLDER)
+		expect(new Set([TRACES_CACHE_FOLDER, TRACES_CRAWL_FOLDER, TRACES_FINAL_FOLDER]).size).toBe(3)
+		expect(cache).toContain('--reporter=list')
 		expect(crawl).toContain('--reporter=list')
 		expect(finale).toContain('--reporter=list')
 	})
