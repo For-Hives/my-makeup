@@ -17,7 +17,6 @@ export function AboutArticle({ contenu, eyebrow }: { contenu: PageContent; eyebr
 	return (
 		<article>
 			<div className="relative isolate overflow-hidden py-16 md:py-28">
-				<GlowBlob size="md" tone="indigo" className="top-1/2 -right-60 -translate-y-1/2" />
 				<div className="page-frame relative grid items-center gap-12 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:gap-24">
 					<div className="mx-auto grid w-full max-w-[320px] grid-cols-2 gap-6 pr-3 md:mx-0 md:max-w-none">
 						{/* TODO(1136): illustration à générer (portrait en arche 4:5, petit format ~180 px, fond clair; une maquilleuse au travail, chaleureuse, style éditorial peint) */}
@@ -53,6 +52,8 @@ export function AboutArticle({ contenu, eyebrow }: { contenu: PageContent; eyebr
 						</p>
 					</div>
 				</div>
+				{/* Last on purpose: it is placed at half the height, which a page still arriving does not have yet. */}
+				<GlowBlob size="md" tone="indigo" className="top-1/2 -right-60 -z-10 -translate-y-1/2" />
 			</div>
 			<div className="page-frame pb-16 md:pb-24">
 				<div className="grid gap-6 md:grid-cols-2">

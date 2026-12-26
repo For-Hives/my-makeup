@@ -78,6 +78,24 @@ describe('PageHead', () => {
 	})
 })
 
+describe('ce qui se place d’après la hauteur de son bloc vient en dernier : rien ne bouge pendant que la page arrive', () => {
+	for (const [name, node, words] of [
+		['À propos', <AboutArticle key="a" eyebrow="À propos" contenu={ABOUT} />, ABOUT.introduction],
+		['« Pourquoi… »', <ClientBenefits key="c" />, '07'],
+	] as const)
+		test(`${name} : le halo suit le contenu de son bloc et passe derrière lui`, () => {
+			const markup = html(node)
+			const glow = markup.indexOf('art-glow')
+			expect(glow).toBeGreaterThan(markup.indexOf(words.slice(0, 20)))
+			expect(markup.slice(glow, markup.indexOf('"', glow))).toContain('-z-10')
+		})
+
+	test('mirrored : le texte a sa colonne sans attendre l’arche', () => {
+		expect(html(<PageHead title="Un titre" description="Une phrase." mirrored />)).toContain('md:col-start-2')
+		expect(html(<PageHead title="Un titre" description="Une phrase." />)).not.toContain('col-start')
+	})
+})
+
 describe('un guide : les étapes en pastilles numérotées (disposition E)', () => {
 	const markup = html(<ClientGuide contenu={GUIDE_FIND_AN_ARTIST} />)
 

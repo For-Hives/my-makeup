@@ -51,7 +51,7 @@ export function PageHead({
 }) {
 	const split = layout === 'split'
 	const text = (
-		<div className={split ? '' : 'mx-auto max-w-4xl text-center'}>
+		<div className={split ? (mirrored ? 'md:col-start-2' : '') : 'mx-auto max-w-4xl text-center'}>
 			<h1
 				className={`enter-mask text-balance font-display font-medium! leading-[1.08] tracking-tight ${split ? 'text-[2.1rem] sm:text-5xl lg:text-6xl' : 'text-[2.2rem] sm:text-5xl lg:text-7xl'}`}
 			>

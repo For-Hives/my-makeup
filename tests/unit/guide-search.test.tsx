@@ -24,9 +24,18 @@ describe('la recherche des guides', () => {
 	})
 
 	test('une seule ligne dès 768 px (trois colonnes), l’un sous l’autre en dessous', () => {
-		expect(html).toContain('md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]')
+		expect(html).toContain('md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_15.25rem]')
 		expect(html).not.toContain('md:flex-wrap')
 		expect(html).not.toContain('flex-col')
+	})
+
+	test('rien ne bouge pendant que la page arrive : l’icône suit son champ, la colonne du bouton a sa largeur sans lui', () => {
+		for (const id of ['guide-prestation', 'guide-ville']) {
+			const box = html.slice(html.indexOf(`<label for="${id}"`))
+			expect(box.indexOf('<input')).toBeGreaterThan(-1)
+			expect(box.indexOf('<svg')).toBeGreaterThan(box.indexOf('<input'))
+		}
+		expect(html).not.toMatch(/md:grid-cols-\[[^\]]*auto/)
 	})
 
 	test('champs en pilule de 52 px, bouton en pilule, anneau de focus', () => {
