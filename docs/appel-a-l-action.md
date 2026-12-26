@@ -24,7 +24,7 @@ Les boutons font 48 px de haut (`min-h-12`), montrent leur focus (contour blanc 
 Deux couches (`CtaBackdrop.tsx`) :
 
 1. **Statique**, toujours là : deux dégradés en CSS (`.cta-backdrop-static`, `globals.css`). C'est tout ce qu'il y a sans JavaScript, sans WebGL et avec `prefers-reduced-motion: reduce`.
-2. **Le shader** `NeuroNoise` (`CtaShader.tsx`), ajouté par-dessus seulement quand le bloc approche de l'écran (`IntersectionObserver`, marge de 200 px) et que la visiteuse n'a pas demandé moins de mouvement. Quand le bloc sort de l'écran, le shader est démonté : son contexte WebGL est libéré. Le choix est une fonction pure testée (`backdropMode`).
+2. **Le shader** `NeuroNoise` (`CtaShader.tsx`), ajouté par-dessus seulement quand le bloc approche de l'écran (`IntersectionObserver`, marge de 200 px) et que la visiteuse n'a pas demandé moins de mouvement. Quand le bloc sort de l'écran, le shader est démonté : son canevas est retiré, et le navigateur reprend son contexte WebGL quand il le veut (voir « La dépendance »). Le choix est une fonction pure testée (`backdropMode`).
 
 Les couleurs du fond (`cta-palette.ts`) sont des indigos qui tiennent 4,5:1 sous du texte blanc, du plus foncé (11,5:1) au plus clair (4,57:1) : le texte se lit sur le pire pixel de l'animation. Un test le garde.
 

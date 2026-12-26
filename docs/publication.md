@@ -47,7 +47,7 @@ Personne ne publie à la main. Le workflow `release.yml` publie quand la CI d'un
 
 1. Il démarre à la fin du workflow `CI` (`workflow_run`), seulement si la CI a réussi, pour une poussée (jamais une pull request) faite sur ce dépôt (jamais une copie), et jamais pour un commit qui est lui-même une publication (son message commence par `chore(release):`) : une version ne publie jamais une version, quel que soit le jeton qui l'a poussée.
 2. Il extrait le commit dont la CI est verte, et lui seul.
-3. Il relit sur GitHub le check `ci-ok` de ce commit, celui qu'exige la protection de la branche (`ci/required-checks.json`). S'il n'a pas réussi, rien n'est publié et le job est rouge.
+3. Il relit sur GitHub le check `ci-ok` de ce commit (nommé dans `ci/required-checks.json`). S'il n'a pas réussi, rien n'est publié et le job est rouge. C'est cette relecture qui garde la prod : GitHub n'exige pas `ci-ok` sur `main` (voir « Les réglages de GitHub »).
 4. Il réserve le numéro suivant, range les notes en attente dessous, écrit `.release/version.json`, commite les deux fichiers au nom de `github-actions[bot]` et pose l'étiquette `vX.Y.Z` sur ce commit.
 5. Il pousse le commit et l'étiquette en une seule fois.
 6. Un second job, `deployment`, attend que la prod serve ce commit (voir « Le déploiement vérifié »).
