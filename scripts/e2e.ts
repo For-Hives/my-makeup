@@ -16,8 +16,9 @@
  *   4. runs Playwright under Node with the environment of the bench. Playwright starts the
  *      application on the port of the instance, waits until it is healthy, refuses a database
  *      its migrations did not build as the code describes it (tests/support/e2e-server.ts), runs
- *      the tests and stops it (tests/support/e2e.ts). It runs three times, in one process each: every
- *      test but two, then the crawl of the interfaces, which reads the pages that list everyone's
+ *      the tests and stops it (tests/support/e2e.ts). It runs four times, in one process each: every
+ *      test but three, then the cache of the public pages, which any profile saved meanwhile
+ *      empties, then the crawl of the interfaces, which reads the pages that list everyone's
  *      profiles and so must not meet a test that takes one away (ticket 312), then the real import
  *      of the fake source, which empties the bench and so must not meet any other test
  *      (`playwrightPhases`, ticket 225).
@@ -37,6 +38,7 @@ import {
 	portTakenMessage,
 	REPORT_FOLDER,
 	requireBenchTarget,
+	TRACES_CACHE_FOLDER,
 	TRACES_CRAWL_FOLDER,
 	TRACES_FINAL_FOLDER,
 	TRACES_FOLDER,
@@ -140,12 +142,12 @@ async function principal(demandes: string[]): Promise<number> {
 			'Le build de l’application a échoué : le message de Next est ci-dessus. Aucun essai n’a tourné.'
 		)
 
-	// Three runs, one after the other (tickets 225 and 312): everything, then the crawl alone, then the one test that
-	// empties the bench. A run starts even when the one before failed, so that one run shows every red test.
+	// Four runs, one after the other (tickets 225 and 312): everything, then the cache of the pages alone, then the crawl
+	// alone, then the one test that empties the bench. A run starts even when the one before failed, so that one run shows every red test.
 	const environment = playwrightEnvironment(process.env, bench.instance, bench.environnement)
-	const { principale: main, crawl, finale } = playwrightPhases(demandes)
+	const { principale: main, cache, crawl, finale } = playwrightPhases(demandes)
 	let code = 0
-	for (const testArguments of [main, crawl, finale]) {
+	for (const testArguments of [main, cache, crawl, finale]) {
 		if (!testArguments || stopRequested) continue
 		// The pages of the first run (« zoe-lefevre » of the set, for one) must not answer the next one, which reads
 		// the bench as it is now or writes its own data without going through the application: the cache on the disk is
@@ -160,7 +162,7 @@ async function principal(demandes: string[]): Promise<number> {
 		console.error(
 			[
 				'',
-				`Pour chaque essai en échec, sa trace, sa vidéo et sa capture sont dans ${TRACES_FOLDER}/ (le crawl : ${TRACES_CRAWL_FOLDER}/ ; l’import réel : ${TRACES_FINAL_FOLDER}/).`,
+				`Pour chaque essai en échec, sa trace, sa vidéo et sa capture sont dans ${TRACES_FOLDER}/ (le cache des pages : ${TRACES_CACHE_FOLDER}/ ; le crawl : ${TRACES_CRAWL_FOLDER}/ ; l’import réel : ${TRACES_FINAL_FOLDER}/).`,
 				`Le rapport se lit par : bunx playwright show-report ${REPORT_FOLDER}`,
 			].join('\n')
 		)

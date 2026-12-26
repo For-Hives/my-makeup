@@ -11,7 +11,8 @@ import { createContent, deleteContent } from '../support/public-pages'
  * application renders it again at the next visit. The pages that depend on a session never enter that cache.
  *
  * `x-nextjs-cache: HIT` is the header `next start` puts on a page it serves from its cache; `STALE` and `MISS` are
- * the other two values. The tests run against the production build (tests/support/e2e.ts).
+ * the other two values. The tests run against the production build (tests/support/e2e.ts), in a run of their own
+ * (`cache-alone`): a profile saved by another test between two visits empties these pages, and it must.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -39,7 +40,7 @@ async function visit(request: APIRequestContext, path: string) {
 	}
 }
 
-/** A second visit that is served from the cache: the poll absorbs the render that a first visit may still be doing. */
+/** A second visit that is served from the cache. Nothing is polled: nobody else writes during this run. */
 async function expectCached(request: APIRequestContext, path: string) {
 	await visit(request, path)
 	const second = await visit(request, path)

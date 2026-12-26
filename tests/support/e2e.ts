@@ -39,6 +39,15 @@ export const TEST_CRAWL_ON_BENCH = '**/ui-crawl.spec.ts'
 export const TEST_CRAWL_PROJECT = 'crawl-alone'
 
 /**
+ * The cache of the public pages: a second visit must be served from the cache. The home page, the talents, the articles
+ * and the zone pages all carry the tag `profils` (docs/seo/cache-des-pages.md), so any profile another test saves through
+ * the application between the two visits makes the second one render again, as it must: `MISS` instead of `HIT`, seven
+ * times out of seven beside `page-freshness.spec.ts`. So these tests are played in a run of their own too.
+ */
+export const TEST_CACHE_ON_BENCH = '**/page-cache.spec.ts'
+export const TEST_CACHE_PROJECT = 'cache-alone'
+
+/**
  * The visual comparison of the key pages (issue 984): 9 pages at 3 widths against the references committed beside the
  * spec. It is played at night (.github/workflows/nuit.yml), on the bench loaded with the whole set, and never by the
  * CI of a pull request: it is a project of its own, which neither screen size plays.
@@ -65,6 +74,8 @@ export const RESULT_FOLDER = 'test-results'
 export const TRACES_FOLDER = `${RESULT_FOLDER}/essais`
 /** The traces of the run of the crawl, alone on the bench. */
 export const TRACES_CRAWL_FOLDER = `${RESULT_FOLDER}/essais-crawl`
+/** The traces of the run of the cache of the pages, alone on the bench. */
+export const TRACES_CACHE_FOLDER = `${RESULT_FOLDER}/essais-cache`
 /** The traces of the last run, the one that plays the test that has the bench to itself. */
 export const TRACES_FINAL_FOLDER = `${RESULT_FOLDER}/essais-final`
 /** The results of the last run, for the tools that read them. */
@@ -222,13 +233,13 @@ export function testConfiguration(variables: Variables = process.env): Playwrigh
 		projects: [
 			{
 				name: 'chromium',
-				testIgnore: [TEST_ONLY_ON_BENCH, TEST_CRAWL_ON_BENCH, TEST_VISUAL_ON_BENCH],
+				testIgnore: [TEST_ONLY_ON_BENCH, TEST_CRAWL_ON_BENCH, TEST_CACHE_ON_BENCH, TEST_VISUAL_ON_BENCH],
 				use: { browserName: 'chromium', viewport: SCREENS.chromium },
 			},
 			{
 				name: 'mobile',
 				grep: new RegExp(LABEL_MOBILE),
-				testIgnore: [TEST_ONLY_ON_BENCH, TEST_CRAWL_ON_BENCH, TEST_VISUAL_ON_BENCH],
+				testIgnore: [TEST_ONLY_ON_BENCH, TEST_CRAWL_ON_BENCH, TEST_CACHE_ON_BENCH, TEST_VISUAL_ON_BENCH],
 				use: {
 					browserName: 'chromium',
 					viewport: SCREENS.mobile,
@@ -245,6 +256,11 @@ export function testConfiguration(variables: Variables = process.env): Playwrigh
 			{
 				name: TEST_ONLY_PROJECT,
 				testMatch: TEST_ONLY_ON_BENCH,
+				use: { browserName: 'chromium', viewport: SCREENS.chromium },
+			},
+			{
+				name: TEST_CACHE_PROJECT,
+				testMatch: TEST_CACHE_ON_BENCH,
 				use: { browserName: 'chromium', viewport: SCREENS.chromium },
 			},
 			{
@@ -326,6 +342,8 @@ export function playwrightEnvironment(
 export interface PlaywrightPhases {
 	/** Everything but the tests that need the bench to themselves, at the screen sizes asked for. */
 	principale?: string[]
+	/** The cache of the public pages, alone, once the first run is over. */
+	cache?: string[]
 	/** The crawl of the interfaces, alone, once the first run is over (ticket 312). */
 	crawl?: string[]
 	/** The real import, alone, once the others are over. */
@@ -340,9 +358,10 @@ export interface PlaywrightPhases {
  * 2 min more than any other: on a slow runner it met the 10 min limit of its job (main at 0d532e9a, and twice on PR
  * #1117 on 25/10/2026, cancelled in the crawl, at the import or just after it), while shards 3 and 4, the shortest of
  * the eight runs read then (5.3 to 7.2 min), ended 2 to 4 min before it. The crawl now goes to shard 4, the import to
- * shard 3.
+ * shard 3. The cache of the pages, one file played in order, goes to shard 6, the shortest of the 40 runs read on
+ * 26/12/2026 (median 4.7 min, against 5.2 to 6.2).
  */
-export const ALONE_RUN_FIRST_SHARD = { crawl: 4, finale: 3 } as const
+export const ALONE_RUN_FIRST_SHARD = { crawl: 4, finale: 3, cache: 6 } as const
 
 /**
  * `--shard=k/n` of the job, as the shard of a run alone whose first shard is played by shard `first` of the job: `first`
@@ -360,14 +379,14 @@ export function aloneRunShard(argument: string, first: number): string {
 /**
  * Splits what was asked for (`bun run test:e2e …`) into the runs of `playwright test`. Everything goes through as
  * it is, a file like an option (`--shard`, `--workers`, `-g`), except the projects, which each run takes for itself:
- * the first one plays `chromium` and `mobile`, the second plays `crawl-alone`, the third plays `import-final`
- * (TEST_CRAWL_PROJECT, TEST_ONLY_PROJECT). Asked for nothing, all three run; `--project=mobile` runs the first one
- * only; `--project=crawl-alone` the second one only; `--project=import-final` the third one only. A shard given as
- * `--shard=k/n` is moved around for the two runs alone (ALONE_RUN_FIRST_SHARD), so that their long first test does
+ * the first one plays `chromium` and `mobile`, the others play one project each, `cache-alone`, `crawl-alone` then
+ * `import-final` (TEST_CACHE_PROJECT, TEST_CRAWL_PROJECT, TEST_ONLY_PROJECT). Asked for nothing, all four run;
+ * `--project=mobile` runs the first one only, `--project=crawl-alone` the crawl only, and so on. A shard given as
+ * `--shard=k/n` is moved around for the runs alone (ALONE_RUN_FIRST_SHARD), so that their long first test does
  * not land on the shard of the job that plays the first shard of the other tests.
  *
  * Each run passes when it finds no test: a file, a title or a shard that belongs to another run leaves this one empty.
- * The second and the third read their results on screen and keep their traces in a folder of their own, so that they
+ * The runs alone read their results on screen and keep their traces in a folder of their own, so that they
  * do not erase the report and the traces of the first.
  */
 export function playwrightPhases(demandes: readonly string[]): PlaywrightPhases {
@@ -380,17 +399,12 @@ export function playwrightPhases(demandes: readonly string[]): PlaywrightPhases 
 			projects.push(demandes[++i] ?? '')
 		else rest.push(argument)
 	}
-	const alone = [TEST_CRAWL_PROJECT, TEST_ONLY_PROJECT]
+	const alone = [TEST_CACHE_PROJECT, TEST_CRAWL_PROJECT, TEST_ONLY_PROJECT]
 	const screen = projects.filter(projet => !alone.includes(projet))
 	const main = projects.length === 0 ? ['chromium', 'mobile'] : screen
-	const aloneRun = (project: string, folder: string): string[] => [
+	const aloneRun = (project: string, folder: string, first: number): string[] => [
 		'test',
-		...rest.map(argument =>
-			aloneRunShard(
-				argument,
-				project === TEST_CRAWL_PROJECT ? ALONE_RUN_FIRST_SHARD.crawl : ALONE_RUN_FIRST_SHARD.finale
-			)
-		),
+		...rest.map(argument => aloneRunShard(argument, first)),
 		`--project=${project}`,
 		'--pass-with-no-tests',
 		'--reporter=list',
@@ -401,8 +415,15 @@ export function playwrightPhases(demandes: readonly string[]): PlaywrightPhases 
 		...(main.length > 0 && {
 			principale: ['test', ...rest, ...main.map(projet => `--project=${projet}`), '--pass-with-no-tests'],
 		}),
-		...(wants(TEST_CRAWL_PROJECT) && { crawl: aloneRun(TEST_CRAWL_PROJECT, TRACES_CRAWL_FOLDER) }),
-		...(wants(TEST_ONLY_PROJECT) && { finale: aloneRun(TEST_ONLY_PROJECT, TRACES_FINAL_FOLDER) }),
+		...(wants(TEST_CACHE_PROJECT) && {
+			cache: aloneRun(TEST_CACHE_PROJECT, TRACES_CACHE_FOLDER, ALONE_RUN_FIRST_SHARD.cache),
+		}),
+		...(wants(TEST_CRAWL_PROJECT) && {
+			crawl: aloneRun(TEST_CRAWL_PROJECT, TRACES_CRAWL_FOLDER, ALONE_RUN_FIRST_SHARD.crawl),
+		}),
+		...(wants(TEST_ONLY_PROJECT) && {
+			finale: aloneRun(TEST_ONLY_PROJECT, TRACES_FINAL_FOLDER, ALONE_RUN_FIRST_SHARD.finale),
+		}),
 	}
 }
 
