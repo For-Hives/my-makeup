@@ -105,6 +105,7 @@
 	},
 	"overrides": {
 		"dompurify": "3.5.2",
+		"domutils": "4.1.2",
 		"nodemailer": "10.6.11",
 		"undici": "7.30.5"
 	},
