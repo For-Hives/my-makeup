@@ -94,9 +94,10 @@ describe('what Renovate follows in this repository', () => {
 		const inFile = (depType: string) =>
 			followed.filter(found => found.file === 'package.json' && found.depType === depType).map(found => found.name)
 
-		for (const section of ['dependencies', 'devDependencies', 'overrides'])
+		for (const section of ['dependencies', 'devDependencies'])
 			expect(inFile(section)).toEqual(Object.keys(packageJson[section] ?? {}))
-		expect(inFile('overrides').length).toBeGreaterThan(0)
+		// esbuild is forced under one parent only: its name is followed, not the one of the parent.
+		expect(inFile('overrides')).toEqual(['esbuild', 'dompurify', 'domutils', 'nodemailer', 'undici'])
 		expect(dependency('bun')).toMatchObject({ depType: 'packageManager', datasource: 'npm', version: '1.5.0' })
 		expect(dependency('node')).toMatchObject({ depType: 'engines', datasource: 'node-version', version: '26.x' })
 	})
@@ -907,6 +908,13 @@ describe('renovate.json: the rules Renovate will follow', () => {
 					delete group(copy, 'node').allowedVersions
 				},
 				'node (dockerfile) : la version 25.0.0 passerait. Node reste sur une ligne à support long',
+			],
+			[
+				'esbuild 0.28 let through',
+				(copy: RenovateConfig) => {
+					delete holding(copy, 'allowedVersions', '<0.26').allowedVersions
+				},
+				'esbuild (bun) : la version 0.28.2 passerait. esbuild reste en 0.25',
 			],
 			[
 				'a limit that depends on the kind of update, which Renovate does not know when it applies it',

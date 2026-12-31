@@ -82,6 +82,14 @@ export interface RepositoryFiles {
 	workflows: readonly Workflow[]
 }
 
+/** The forced versions, by package. One forced under a single parent, `{ parent: { name: version } }`, is followed by its own name. */
+export function forcedVersions(overrides: unknown): [string, string][] {
+	if (!isRecord(overrides)) return []
+	return Object.entries(overrides).flatMap(([name, value]): [string, string][] =>
+		typeof value === 'string' ? [[name, value]] : forcedVersions(value)
+	)
+}
+
 /**
  * Everything the repository gives Renovate to follow: the packages of package.json, with the
  * forced versions, the package manager and the Node line; the images of the Dockerfile and of
@@ -95,9 +103,11 @@ export function followedDependencies(files: RepositoryFiles): Followed[] {
 		return entries.flatMap(([key, value]): [string, string][] => (typeof value === 'string' ? [[key, value]] : []))
 	}
 
-	for (const dependencyType of ['dependencies', 'devDependencies', 'overrides'])
+	for (const dependencyType of ['dependencies', 'devDependencies'])
 		for (const [name, version] of section(dependencyType))
 			followed.push({ file: 'package.json', name, manager: 'bun', datasource: 'npm', depType: dependencyType, version })
+	for (const [name, version] of forcedVersions(isRecord(manifest) ? manifest.overrides : undefined))
+		followed.push({ file: 'package.json', name, manager: 'bun', datasource: 'npm', depType: 'overrides', version })
 	const packageManager = isRecord(manifest) ? /^([^@]+)@(.+)$/.exec(String(manifest.packageManager ?? '')) : null
 	if (packageManager)
 		followed.push({
@@ -750,6 +760,12 @@ export const CAPS: readonly Cap[] = [
 		allowed: ['24.22.0', '26.1.0'],
 		refused: ['25.0.0', '27.0.0'],
 		why: 'Node reste sur une ligne à support long',
+	},
+	{
+		holds: [{ name: 'esbuild', manager: 'bun', datasource: 'npm' }],
+		allowed: ['0.25.13'],
+		refused: ['0.28.2', '1.0.0'],
+		why: 'esbuild reste en 0.25',
 	},
 ]
 

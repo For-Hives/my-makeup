@@ -382,6 +382,7 @@ gh pr list --repo For-Hives/my-makeup --author "app/renovate" --state open
 | `bun.lock` | Recalculé une fois par mois, le premier du mois. Jamais fusionné seul : beaucoup de dépendances indirectes y montent d'un coup, une personne relit. Elles ont au moins 1 jour (`bunfig.toml`). |
 | Limites | TypeScript reste en 6, jsdom en 31.0 ([`docs/tests/composants.md`](tests/composants.md), « Dépendance »), le shader en 0.0.81 ([`docs/appel-a-l-action.md`](appel-a-l-action.md), « La dépendance »), Node sur une ligne à support long (24, puis 26). |
 | Non suivi | `engines.node` : il vaut « 26.x », et Renovate le figerait sur une version exacte. |
+| esbuild | Forcé en 0.25.12 sous `@esbuild-kit/core-utils` seulement (un outil de drizzle-kit, qui amenait la 0.18 et l'avis GHSA-67mh-4wv8-2f99). Il reste en 0.25, la version que drizzle-kit déclare. |
 
 Ce qui monte ensemble, dans une seule pull request :
 
