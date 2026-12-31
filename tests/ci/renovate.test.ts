@@ -99,10 +99,6 @@ describe('what Renovate follows in this repository', () => {
 		for (const section of ['dependencies', 'devDependencies', 'overrides'])
 			expect(inFile(section)).toEqual(Object.keys(packageJson[section] ?? {}))
 		expect(inFile('overrides').length).toBeGreaterThan(0)
-		expect(followed.find(found => found.alias === 'typescript6')).toMatchObject({
-			name: 'typescript',
-			version: '6.0.3',
-		})
 		expect(dependency('bun')).toMatchObject({ depType: 'packageManager', datasource: 'npm', version: '1.5.0' })
 		expect(dependency('node')).toMatchObject({ depType: 'engines', datasource: 'node-version', version: '26.x' })
 	})
@@ -878,6 +874,13 @@ describe('renovate.json: the rules Renovate will follow', () => {
 			],
 		])('red on %s', (_fault, change, expected) => {
 			expect(followProblems(broken(change), followed).join('\n')).toContain(expected)
+		})
+	})
+
+	test('a package installed under an npm alias is followed by its real name, and keeps its alias', () => {
+		expect(followed.find(found => found.alias === 'typescript6')).toMatchObject({
+			name: 'typescript',
+			version: '6.0.3',
 		})
 	})
 

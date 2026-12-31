@@ -84,9 +84,6 @@ export interface RepositoryFiles {
 	workflows: readonly Workflow[]
 }
 
-/** `npm:typescript@6.0.3`: a package installed under another name. */
-const NPM_ALIAS = /^npm:(?<name>.+)@(?<version>[^@]+)$/
-
 /**
  * Everything the repository gives Renovate to follow: the packages of package.json, with the
  * forced versions, the package manager and the Node line; the images of the Dockerfile and of
@@ -101,15 +98,8 @@ export function followedDependencies(files: RepositoryFiles): Followed[] {
 	}
 
 	for (const dependencyType of ['dependencies', 'devDependencies', 'overrides'])
-		for (const [name, version] of section(dependencyType)) {
-			const place = { file: 'package.json', manager: 'bun', datasource: 'npm', depType: dependencyType }
-			const aliased = NPM_ALIAS.exec(version)?.groups
-			followed.push(
-				aliased
-					? { ...place, name: aliased.name ?? '', alias: name, version: aliased.version ?? '' }
-					: { ...place, name, version }
-			)
-		}
+		for (const [name, version] of section(dependencyType))
+			followed.push({ file: 'package.json', name, manager: 'bun', datasource: 'npm', depType: dependencyType, version })
 	const packageManager = isRecord(manifest) ? /^([^@]+)@(.+)$/.exec(String(manifest.packageManager ?? '')) : null
 	if (packageManager)
 		followed.push({
@@ -195,7 +185,15 @@ export function followedDependencies(files: RepositoryFiles): Followed[] {
 				})
 		}
 	}
-	return followed
+	return followed.map(underItsRealName)
+}
+
+/** `npm:typescript@6.0.3`: Renovate follows the real package, and keeps the name it is installed under. */
+function underItsRealName(dependency: Followed): Followed {
+	const real = /^npm:(?<name>.+)@(?<version>[^@]+)$/.exec(dependency.version)?.groups
+	return real?.name && real.version
+		? { ...dependency, name: real.name, alias: dependency.name, version: real.version }
+		: dependency
 }
 
 /* ------------------------------------------------------------------------------------------
