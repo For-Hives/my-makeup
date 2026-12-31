@@ -117,6 +117,11 @@
 			"allowedVersions": "<0.0.82"
 		},
 		{
+			"description": "esbuild reste en 0.25 : il n'est forcé que sous @esbuild-kit/core-utils, un outil de drizzle-kit, qui déclare lui-même la 0.25. Le correctif de GHSA-67mh-4wv8-2f99 est déjà dedans.",
+			"matchPackageNames": ["esbuild"],
+			"allowedVersions": "<0.26"
+		},
+		{
 			"description": "Les versions forcées sous Payload (overrides) sortent de la plage qu'il déclare : jamais fusionnées seules.",
 			"matchDepTypes": ["overrides"],
 			"automerge": false,
