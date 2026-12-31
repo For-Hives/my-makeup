@@ -102,8 +102,8 @@
 			"automerge": false
 		},
 		{
-			"description": "TypeScript reste en 6 : ni Next 16 ni Payload 3 ne sont construits avec la 7.",
-			"matchPackageNames": ["typescript"],
+			"description": "typescript6 est l'alias npm de TypeScript 6, gardé à côté de la 7 pour son API JavaScript, que la 7 n'a plus : scripts/naming/collect.ts et scripts/query-keys/collect.ts lisent le code avec elle. Le typage du projet se fait avec typescript.",
+			"matchDepNames": ["typescript6"],
 			"allowedVersions": "<7"
 		},
 		{

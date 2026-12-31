@@ -25,6 +25,8 @@ export interface Followed {
 	file: string
 	/** The name the rules match: `next`, `oven/bun`, `actions/checkout`. */
 	name: string
+	/** The name an npm alias installs it under: « typescript6 » for `npm:typescript@6.0.3`. Renovate reads it in `matchDepNames`. */
+	alias?: string
 	manager: string
 	datasource: string
 	/** The place in the file: `dependencies`, `overrides`, `engines`, `action`… Empty when the manager gives none. */
@@ -193,7 +195,15 @@ export function followedDependencies(files: RepositoryFiles): Followed[] {
 				})
 		}
 	}
-	return followed
+	return followed.map(underItsRealName)
+}
+
+/** `npm:typescript@6.0.3`: Renovate follows the real package, and keeps the name it is installed under. */
+function underItsRealName(dependency: Followed): Followed {
+	const real = /^npm:(?<name>.+)@(?<version>[^@]+)$/.exec(dependency.version)?.groups
+	return real?.name && real.version
+		? { ...dependency, name: real.name, alias: dependency.name, version: real.version }
+		: dependency
 }
 
 /* ------------------------------------------------------------------------------------------
@@ -249,6 +259,8 @@ interface Update {
 const MATCHERS: Record<string, (value: unknown, update: Update) => boolean> = {
 	matchPackageNames: (value, { dependency }) =>
 		dependency !== undefined && matchesPatterns(dependency.name, strings(value)),
+	matchDepNames: (value, { dependency }) =>
+		dependency !== undefined && matchesPatterns(dependency.alias ?? dependency.name, strings(value)),
 	matchDatasources: (value, { dependency }) =>
 		dependency !== undefined && matchesPatterns(dependency.datasource, strings(value)),
 	matchManagers: (value, { dependency }) =>
@@ -616,7 +628,7 @@ function neverAlone(dependency: Followed): string | undefined {
 	return familyOf(dependency)?.neverAlone
 }
 
-const label = (dependency: Followed): string => `${dependency.name} (${dependency.file})`
+const label = (dependency: Followed): string => `${dependency.alias ?? dependency.name} (${dependency.file})`
 
 /**
  * Nothing is merged without anyone, except a minor, a patch or a digest of a package that has
@@ -738,7 +750,7 @@ export function followProblems(config: RenovateConfig, followed: readonly Follow
 /** A version limit, as the versions it must let through and the ones it must stop. */
 interface Cap {
 	/** Who the limit holds: a name, and where Renovate reads it. */
-	holds: readonly Pick<Followed, 'name' | 'manager' | 'datasource'>[]
+	holds: readonly Pick<Followed, 'name' | 'alias' | 'manager' | 'datasource'>[]
 	allowed: readonly string[]
 	refused: readonly string[]
 	why: string
@@ -747,10 +759,10 @@ interface Cap {
 /** The version limits of the repository. Lifting one means removing its line here, with the reason gone. */
 export const CAPS: readonly Cap[] = [
 	{
-		holds: [{ name: 'typescript', manager: 'bun', datasource: 'npm' }],
+		holds: [{ name: 'typescript', alias: 'typescript6', manager: 'bun', datasource: 'npm' }],
 		allowed: ['6.0.4', '6.1.0'],
 		refused: ['7.0.0', '7.0.2'],
-		why: 'TypeScript reste en 6',
+		why: 'typescript6 reste en 6',
 	},
 	{
 		holds: [
@@ -781,7 +793,7 @@ export function capProblems(config: RenovateConfig): string[] {
 	for (const cap of CAPS)
 		for (const held of cap.holds) {
 			const dependency: Followed = { ...held, file: 'exemple', depType: '', version: '' }
-			const who = `${held.name} (${held.manager})`
+			const who = `${held.alias ?? held.name} (${held.manager})`
 			// A limit is applied before Renovate knows the kind of update: a rule that names one would not hold it.
 			const limits = new Set(UPDATE_TYPES.map(updateType => outcomeFor(config, dependency, updateType).allowedVersions))
 			if (limits.size > 1) problems.push(`${who} : la limite de version ne doit pas dépendre du type de mise à jour.`)

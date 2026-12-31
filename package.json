@@ -100,7 +100,8 @@
 		"msw": "3.0.13",
 		"react-email": "6.11.23",
 		"tailwindcss": "4.3.5",
-		"typescript": "6.0.3"
+		"typescript": "7.1.2",
+		"typescript6": "npm:typescript@6.0.3"
 	},
 	"overrides": {
 		"@esbuild-kit/core-utils": {

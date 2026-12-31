@@ -380,7 +380,7 @@ gh pr list --repo For-Hives/my-makeup --author "app/renovate" --state open
 | Majeures | Proposées seulement après une case cochée au tableau de bord de Renovate, avec l'étiquette `major`, et jamais fusionnées seules, correctif de faille compris : c'est la dernière règle du fichier, aucune autre ne revient dessus. |
 | Sécurité | Un correctif de faille connue est proposé tout de suite, sans le jour d'attente, avec l'étiquette `securite`. Il est fusionné seul dès que les checks sont verts quand la règle de fusion automatique le donne (un correctif ou une mineure, hors 0.x, hors des paquets jamais fusionnés seuls) ; une majeure ne l'est jamais. Le bloc `vulnerabilityAlerts` ne porte pas `automerge` : Renovate l'applique par-dessus toutes les règles, `true` y fusionnerait aussi une majeure. |
 | `bun.lock` | Recalculé une fois par mois, le premier du mois. Jamais fusionné seul : beaucoup de dépendances indirectes y montent d'un coup, une personne relit. Elles ont au moins 1 jour (`bunfig.toml`). |
-| Limites | TypeScript reste en 6, jsdom en 31.0 ([`docs/tests/composants.md`](tests/composants.md), « Dépendance »), le shader en 0.0.81 ([`docs/appel-a-l-action.md`](appel-a-l-action.md), « La dépendance »), Node sur une ligne à support long (24, puis 26). |
+| Limites | `typescript6` reste en 6 : c'est TypeScript 6 sous un alias, gardé pour les deux scripts qui lisent le code avec son API JavaScript, que la 7 n'a plus (`scripts/naming/`, `scripts/query-keys/`) ; le typage, lui, se fait avec `typescript`, en 7. jsdom reste en 31.0 ([`docs/tests/composants.md`](tests/composants.md), « Dépendance »), le shader en 0.0.81 ([`docs/appel-a-l-action.md`](appel-a-l-action.md), « La dépendance »), Node sur une ligne à support long (24, puis 26). |
 | Non suivi | `engines.node` : il vaut « 26.x », et Renovate le figerait sur une version exacte. |
 | esbuild | Forcé en 0.25.12 sous `@esbuild-kit/core-utils` seulement (un outil de drizzle-kit, qui amenait la 0.18 et l'avis GHSA-67mh-4wv8-2f99). Il reste en 0.25, la version que drizzle-kit déclare. |
 
@@ -438,7 +438,7 @@ Le validateur tourne dans l'image officielle de Renovate, figée par son étique
 - **Une action de la CI** : la garde de la CI cite la version de `actions/checkout`, et le tableau de « Modifier la CI » liste les versions. La pull request reste rouge tant que le test n'est pas mis à jour, et les avis de sécurité du dépôt de l'action se relisent avant de fusionner.
 - **Biome** : `biome.json` nomme la version dans l'adresse de son schéma.
 - **Payload** : relancer `bun run payload:types` et `bun run payload:importmap`. La CI refuse des fichiers générés qui ne sont plus à jour.
-- **Une alerte de sécurité ne respecte pas les limites de version.** Renovate peut ouvrir une pull request de sécurité qui franchit une limite (TypeScript 7, Node hors des lignes à support long) : elle se ferme à la main tant que la limite tient.
+- **Une alerte de sécurité ne respecte pas les limites de version.** Renovate peut ouvrir une pull request de sécurité qui franchit une limite (Node hors des lignes à support long) : elle se ferme à la main tant que la limite tient.
 - **Next n'a plus de limite** depuis le passage en 16.4.1 (23/10/2026, correctif de sécurité GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr, GHSA-p3m5-59mp-jv5r). Les majeures restent soumises à la case du tableau de bord de Renovate.
 
 ### Relevés

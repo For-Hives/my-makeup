@@ -19,7 +19,7 @@
  * on the line of the read or the line above it (docs/qualite.md, section 13).
  */
 import { posix } from 'node:path'
-import ts from 'typescript'
+import ts from 'typescript6'
 
 export type QueryKind = 'select' | 'where' | 'sort' | 'populate'
 

@@ -12,7 +12,7 @@
  *
  * It does not read strings (apart from the two exact shapes above), comments or JSX text.
  */
-import ts from 'typescript'
+import ts from 'typescript6'
 
 export type NameKind = 'file' | 'directory' | 'declaration' | 'env' | 'option' | 'script'
 
