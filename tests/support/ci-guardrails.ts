@@ -21,7 +21,7 @@ import {
 /** The two images the Dockerfile may start from, and where the version of each one is written. */
 const BASE_IMAGES = { bun: 'oven/bun', node: 'node' } as const
 /** The Debian flavour of the Node image: glibc, as the prebuilt binaries of sharp and SWC expect. */
-const NODE_FLAVOUR = 'bookworm-slim'
+const NODE_FLAVOUR = 'trixie-slim'
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/
 const DIGEST = /^sha256:[0-9a-f]{64}$/
