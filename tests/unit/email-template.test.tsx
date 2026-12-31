@@ -27,7 +27,7 @@ describe('le gabarit des courriels aux maquilleuses', () => {
 		)
 		const html = await render(mail)
 		expect(html).toContain('Bonjour &lt;toi&gt; &amp; « vous ».')
-		expect(html).toContain(unsubscribeUrl.replace('&', '&amp;'))
+		expect(html).toContain(unsubscribeUrl.replaceAll('&', '&amp;'))
 
 		const text = await render(mail, { plainText: true })
 		expect(text).toContain('Un nouveau site')
