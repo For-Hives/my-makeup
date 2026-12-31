@@ -92,11 +92,17 @@ const mergedAlone = (name: string, updateType: UpdateType, file?: string): boole
 describe('what Renovate follows in this repository', () => {
 	test('every package of package.json is read, with the forced versions, bun and the Node line', () => {
 		const inFile = (depType: string) =>
-			followed.filter(found => found.file === 'package.json' && found.depType === depType).map(found => found.name)
+			followed
+				.filter(found => found.file === 'package.json' && found.depType === depType)
+				.map(found => found.alias ?? found.name)
 
 		for (const section of ['dependencies', 'devDependencies', 'overrides'])
 			expect(inFile(section)).toEqual(Object.keys(packageJson[section] ?? {}))
 		expect(inFile('overrides').length).toBeGreaterThan(0)
+		expect(followed.find(found => found.alias === 'typescript6')).toMatchObject({
+			name: 'typescript',
+			version: '6.0.3',
+		})
 		expect(dependency('bun')).toMatchObject({ depType: 'packageManager', datasource: 'npm', version: '1.5.0' })
 		expect(dependency('node')).toMatchObject({ depType: 'engines', datasource: 'node-version', version: '26.x' })
 	})
@@ -875,10 +881,13 @@ describe('renovate.json: the rules Renovate will follow', () => {
 		})
 	})
 
-	describe('the version limits: TypeScript stays in 6, Node on a long-term line', () => {
+	describe('the version limits: typescript6 stays in 6, Node on a long-term line', () => {
 		test('each limit stops what it is there to stop, and nothing else', () => {
 			expect(capProblems(config)).toEqual([])
-			expect(outcomeFor(config, dependency('typescript'), 'minor').allowedVersions).toBe('<7')
+			expect(outcomeFor(config, { ...dependency('typescript'), alias: 'typescript6' }, 'minor').allowedVersions).toBe(
+				'<7'
+			)
+			expect(outcomeFor(config, dependency('typescript'), 'minor').allowedVersions).toBeUndefined()
 			expect(outcomeFor(config, dependency('next'), 'minor').allowedVersions).toBeUndefined()
 			expect(outcomeFor(config, dependency('zod'), 'minor').allowedVersions).toBeUndefined()
 		})
@@ -895,11 +904,11 @@ describe('renovate.json: the rules Renovate will follow', () => {
 
 		test.each([
 			[
-				'TypeScript 7 let through',
+				'typescript6 let through to 7',
 				(copy: RenovateConfig) => {
 					holding(copy, 'allowedVersions', '<7').allowedVersions = '<8'
 				},
-				'typescript (bun) : la version 7.0.0 passerait. TypeScript reste en 6',
+				'typescript6 (bun) : la version 7.0.0 passerait. typescript6 reste en 6',
 			],
 			[
 				'an odd line of Node let through',
@@ -913,7 +922,7 @@ describe('renovate.json: the rules Renovate will follow', () => {
 				(copy: RenovateConfig) => {
 					holding(copy, 'allowedVersions', '<7').matchUpdateTypes = ['major']
 				},
-				'typescript (bun) : la limite de version ne doit pas dépendre du type de mise à jour',
+				'typescript6 (bun) : la limite de version ne doit pas dépendre du type de mise à jour',
 			],
 		])('red on %s', (_fault, change, expected) => {
 			expect(capProblems(broken(change)).join('\n')).toContain(expected)
