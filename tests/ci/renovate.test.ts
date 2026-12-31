@@ -117,7 +117,7 @@ describe('what Renovate follows in this repository', () => {
 			'actions/upload-artifact',
 			'ubuntu',
 		])
-		expect(dependency('node', 'Dockerfile').version).toBe(`${read('.nvmrc').trim()}-bookworm-slim`)
+		expect(dependency('node', 'Dockerfile').version).toBe(`${read('.nvmrc').trim()}-trixie-slim`)
 		expect(dependency('axllent/mailpit', 'compose.test.yml').version).toMatch(/^v\d+\.\d+\.\d+$/)
 	})
 })

@@ -65,9 +65,7 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 		const bun = packageJson.packageManager?.replace('bun@', '')
 
 		expect(dockerfile).toContain(`FROM oven/bun:${bun}@sha256:`)
-		expect(dockerfile.match(new RegExp(`^FROM node:${node}-bookworm-slim@sha256:[0-9a-f]{64} AS`, 'gm'))).toHaveLength(
-			2
-		)
+		expect(dockerfile.match(new RegExp(`^FROM node:${node}-trixie-slim@sha256:[0-9a-f]{64} AS`, 'gm'))).toHaveLength(2)
 	})
 
 	test.each([
@@ -75,7 +73,7 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 		[
 			'another Node in .nvmrc than in the Dockerfile',
 			{ ...versions, nvmrc: '26.14.0\n' },
-			'attendu node:26.14.0-bookworm-slim',
+			'attendu node:26.14.0-trixie-slim',
 		],
 		[
 			'another Node line in engines',
@@ -98,11 +96,11 @@ describe('C04: .nvmrc, engines, packageManager and the Dockerfile name the same 
 				...versions,
 				dockerfile: broken(
 					dockerfile,
-					/FROM node:[\d.]+-bookworm-slim(@\S+) AS run/,
-					'FROM node:26-bookworm-slim$1 AS run'
+					/FROM node:[\d.]+-trixie-slim(@\S+) AS run/,
+					'FROM node:26-trixie-slim$1 AS run'
 				),
 			},
-			'FROM node:26-bookworm-slim : attendu node:',
+			'FROM node:26-trixie-slim : attendu node:',
 		],
 		[
 			'an image without its digest',
