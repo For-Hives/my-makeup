@@ -1,19 +1,5 @@
-import {
-	Body,
-	Button,
-	Column,
-	Container,
-	Head,
-	Hr,
-	Html,
-	Img,
-	Link,
-	Preview,
-	Row,
-	Section,
-	Text,
-} from '@react-email/components'
 import type { ReactNode } from 'react'
+import { Body, Button, Column, Container, Head, Hr, Html, Img, Link, Preview, Row, Section, Text } from 'react-email'
 import { MAIL_BODY_FONT, MAIL_COLORS, MAIL_DISPLAY_FONT, MAIL_SITE } from '../tokens'
 
 const OBJECTS = ['lipstick', 'brush', 'mirror', 'lips', 'eyeshadow-palette'] as const
@@ -64,7 +50,11 @@ export function MakeupMail({
 				<meta name="supported-color-schemes" content="light only" />
 			</Head>
 			<Preview>{preview}</Preview>
-			<Body style={{ margin: 0, padding: 0, backgroundColor: c.paper, fontFamily: MAIL_BODY_FONT, color: c.ink }}>
+			{/* react-email 6 writes lang="en" on the body and on its cell when nothing is given. */}
+			<Body
+				lang="fr"
+				style={{ margin: 0, padding: 0, backgroundColor: c.paper, fontFamily: MAIL_BODY_FONT, color: c.ink }}
+			>
 				<Container style={{ maxWidth: 600, margin: '0 auto', padding: '32px 16px 40px' }}>
 					<Section style={{ padding: '0 8px 20px' }}>
 						<Row>

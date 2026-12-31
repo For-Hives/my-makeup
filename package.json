@@ -70,7 +70,6 @@
 		"@payloadcms/storage-s3": "3.97.0",
 		"@payloadcms/translations": "3.97.0",
 		"@payloadcms/ui": "3.97.0",
-		"@react-email/components": "1.0.12",
 		"bcryptjs": "3.0.3",
 		"fuse.js": "7.5.0",
 		"graphql": "16.16.0",
