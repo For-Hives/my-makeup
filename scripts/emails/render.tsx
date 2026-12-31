@@ -4,7 +4,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { render } from '@react-email/components'
+import { render } from 'react-email'
 import Announcement from '../../src/emails/announcement'
 
 const out = path.resolve(process.argv[2] ?? '.emails-preview')
