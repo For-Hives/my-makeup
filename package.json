@@ -107,7 +107,7 @@
 		"@esbuild-kit/core-utils": {
 			"esbuild": "0.25.12"
 		},
-		"dompurify": "3.5.2",
+		"dompurify": "3.5.3",
 		"domutils": "4.1.2",
 		"nodemailer": "10.6.11",
 		"undici": "7.30.5"
